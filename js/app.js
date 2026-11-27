@@ -467,7 +467,7 @@
       const r = await payFn({ action: 'lookup', orderId, email });
       if (!r.order.item_id || !byId(r.order.item_id)) throw new Error('not_found');
       S.buys[r.order.item_id] = { orderId, token: r.token, email, test: !!r.order.test, opened: !!r.order.opened_at, at: Date.now() }; save();
-      KOK.close(true); toast('불러왔어요'); location.hash = '#/item/' + r.order.item_id;
+      KOK.close(true); toast('불러왔어요'); const h = '#/item/' + r.order.item_id; if (location.hash === h) render(false); else location.hash = h;
     } catch (e) {
       b.disabled = false; b.classList.remove('ld'); b.textContent = '불러오기';
       [idEl, emEl].forEach(x => x && x.classList.add('bad'));
