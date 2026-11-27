@@ -1,4 +1,5 @@
 // 상품(지시문) 목록. 무료 2개만 본문이 있음. 유료 본문은 결제 붙일 때 서버(Supabase)로 옮김 — 여기에 넣지 않기
+// preview = 유료 지시문 "지시문 미리보기" 소개 (fields·result로만 씀, 지어낸 효능·숫자 금지)
 // 본문의 {{키}} 자리에 빈칸 값이 들어감. checked = 운영자가 직접 돌려 본 날 (확인 전이면 빈칸)
 window.KOK_ITEMS = [
   {
@@ -67,12 +68,12 @@ window.KOK_ITEMS = [
       { when: '그림이 떠오르지 않아요', add: '"장마다 캔바에서 찾을 검색어 2개씩 붙여 줘"' },
     ],
   },
-  { id: 'reels', cat: '영상', kind: 'reel', title: '설명 애니 릴스 40초, 코드로 한 번에', before: '3시간', after: '10분', needs: ['Claude 유료', '코드 실행'], result: '40초 세로 영상(자막·움직임 포함) 한 편', fields: [{ key: '주제' }, { key: '길이' }, { key: '말투' }] },
-  { id: 'note-pdf', cat: '디자인', kind: 'pdf', title: '판매용 요약노트 PDF 디자인 입히기', before: '하루', after: '30분', needs: ['Claude 유료'], result: '표지·목차·본문 디자인이 들어간 PDF', fields: [{ key: '과목' }, { key: '색' }, { key: '쪽수' }] },
-  { id: 'quiz100', cat: '문제', kind: 'quiz', title: '객관식 100문제 만들고 오류까지 검수', before: '이틀', after: '1시간', needs: ['Claude 유료'], result: '문제·정답·해설 100개 + 검수표', fields: [{ key: '과목' }, { key: '난이도' }, { key: '범위' }, { key: '문항 수' }, { key: '형식' }] },
-  { id: 'rewrite', cat: '글쓰기', kind: 'doc', title: '원고 내용은 그대로, 문장만 새로 쓰기', before: '하루', after: '1시간', needs: ['Claude'], result: '내용·숫자는 그대로, 문장만 바뀐 원고 + 바뀐 곳 목록', fields: [{ key: '원고 종류' }, { key: '문체' }, { key: '분량' }] },
-  { id: 'device-check', cat: '개발', kind: 'app', title: '웹앱 기기별 화면 점검', before: '반나절', after: '20분', needs: ['Claude Code'], result: '폴드~PC 8가지 크기 점검표 + 화면 캡처', fields: [{ key: '사이트 주소' }, { key: '꼭 볼 화면' }] },
-  { id: 'payment', cat: '개발', kind: 'app', cover: 'pay', title: '웹앱에 결제창 붙이는 순서', before: '일주일', after: '반나절', needs: ['Claude Code', '결제 대행사 계약'], result: '결제창·서버 확인·환불까지 순서표와 코드', fields: [{ key: '결제사' }, { key: '상품' }, { key: '가격' }] },
-  { id: 'auto-dm', cat: 'SNS', kind: 'cards', cover: 'dm', title: '댓글 남기면 자동 DM 보내기 세팅', before: '반나절', after: '30분', needs: ['인스타 프로 계정'], result: '키워드·DM 문구·세팅 순서', fields: [{ key: '키워드' }, { key: '보낼 것' }] },
-  { id: 'sfx', cat: '영상', kind: 'reel', cover: 'sound', title: '영상 효과음 직접 만들기', before: '3시간', after: '20분', needs: ['Claude 유료', '코드 실행'], result: '영상에 맞춘 효과음 파일 묶음', fields: [{ key: '영상 길이' }, { key: '분위기' }] },
+  { id: 'reels', cat: '영상', kind: 'reel', title: '설명 애니 릴스 40초, 코드로 한 번에', before: '3시간', after: '10분', needs: ['Claude 유료', '코드 실행'], preview: '이 지시문은 AI에게 주제·길이·말투를 먼저 알려 주고, 자막과 움직임이 들어간 40초 세로 영상 한 편을 만드는 일을 순서대로 시켜요.', result: '40초 세로 영상(자막·움직임 포함) 한 편', fields: [{ key: '주제' }, { key: '길이' }, { key: '말투' }] },
+  { id: 'note-pdf', cat: '디자인', kind: 'pdf', title: '판매용 요약노트 PDF 디자인 입히기', before: '하루', after: '30분', needs: ['Claude 유료'], preview: '이 지시문은 과목·색·쪽수를 알려 주고, 요약노트에 표지·목차·본문 디자인을 입혀 PDF로 만드는 일을 순서대로 시켜요.', result: '표지·목차·본문 디자인이 들어간 PDF', fields: [{ key: '과목' }, { key: '색' }, { key: '쪽수' }] },
+  { id: 'quiz100', cat: '문제', kind: 'quiz', title: '객관식 100문제 만들고 오류까지 검수', before: '이틀', after: '1시간', needs: ['Claude 유료'], preview: '이 지시문은 과목·난이도·범위·문항 수·형식을 알려 주고, 문제·정답·해설 100개를 만든 뒤 검수표로 오류를 다시 확인하게 순서대로 시켜요.', result: '문제·정답·해설 100개 + 검수표', fields: [{ key: '과목' }, { key: '난이도' }, { key: '범위' }, { key: '문항 수' }, { key: '형식' }] },
+  { id: 'rewrite', cat: '글쓰기', kind: 'doc', title: '원고 내용은 그대로, 문장만 새로 쓰기', before: '하루', after: '1시간', needs: ['Claude'], preview: '이 지시문은 원고 종류·문체·분량을 알려 주고, 내용과 숫자는 그대로 둔 채 문장만 새로 쓰고 바뀐 곳 목록을 남기게 순서대로 시켜요.', result: '내용·숫자는 그대로, 문장만 바뀐 원고 + 바뀐 곳 목록', fields: [{ key: '원고 종류' }, { key: '문체' }, { key: '분량' }] },
+  { id: 'device-check', cat: '개발', kind: 'app', title: '웹앱 기기별 화면 점검', before: '반나절', after: '20분', needs: ['Claude Code'], preview: '이 지시문은 사이트 주소와 꼭 볼 화면을 알려 주고, 폴드부터 PC까지 8가지 크기로 화면을 점검해 점검표와 캡처를 만들게 순서대로 시켜요.', result: '폴드~PC 8가지 크기 점검표 + 화면 캡처', fields: [{ key: '사이트 주소' }, { key: '꼭 볼 화면' }] },
+  { id: 'payment', cat: '개발', kind: 'app', cover: 'pay', title: '웹앱에 결제창 붙이는 순서', before: '일주일', after: '반나절', needs: ['Claude Code', '결제 대행사 계약'], preview: '이 지시문은 결제사·상품·가격을 알려 주고, 결제창 붙이기 → 서버에서 결제 확인 → 환불 처리까지 순서표와 코드를 차례대로 만들게 시켜요.', result: '결제창·서버 확인·환불까지 순서표와 코드', fields: [{ key: '결제사' }, { key: '상품' }, { key: '가격' }] },
+  { id: 'auto-dm', cat: 'SNS', kind: 'cards', cover: 'dm', title: '댓글 남기면 자동 DM 보내기 세팅', before: '반나절', after: '30분', needs: ['인스타 프로 계정'], preview: '이 지시문은 키워드와 보낼 것을 알려 주고, 댓글에 키워드가 달리면 DM이 가도록 DM 문구와 세팅 순서를 차례대로 정리하게 시켜요.', result: '키워드·DM 문구·세팅 순서', fields: [{ key: '키워드' }, { key: '보낼 것' }] },
+  { id: 'sfx', cat: '영상', kind: 'reel', cover: 'sound', title: '영상 효과음 직접 만들기', before: '3시간', after: '20분', needs: ['Claude 유료', '코드 실행'], preview: '이 지시문은 영상 길이와 분위기를 알려 주고, 영상에 맞춘 효과음 파일 묶음을 만드는 일을 순서대로 시켜요.', result: '영상에 맞춘 효과음 파일 묶음', fields: [{ key: '영상 길이' }, { key: '분위기' }] },
 ];
