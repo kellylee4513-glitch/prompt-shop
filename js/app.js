@@ -67,7 +67,7 @@
       return `<header class="h1top"><b>${esc(C.name)}<em>.</em></b></header>
       <a class="h1sr" href="#/find">${ic('search', 18)}<span>블로그, 릴스, 요약노트…</span></a>
       <section class="bn"><small>오늘 할 일, AI한테 콕 맡겨요</small><h1>열 번 말해도 안 되던 걸<br><b>빈칸 3개</b>로 끝내요</h1><p>직접 돌려 보고 고친 지시문만 모았어요.<br>빈칸만 채우면 바로 써요.</p>
-        <div class="bk2">${kok(84, 'wink', '#FFD21F')}</div></section>
+        <div class="bk2">${kok(84, 'wink')}</div></section>
       <h2 class="sh main">무료로 써 보기<small>${free.length}개</small></h2><div class="rl">${free.map(card).join('')}</div>
       <h2 class="sh">한 건 ${won(C.prices.single)}<a href="#/find">전체 ›</a></h2><div class="rl p">${paid.map(card).join('')}</div>
       <a class="more-all" href="#/find">전체 ${ITEMS.length}개 보기${ic('arrow', 15)}</a>
