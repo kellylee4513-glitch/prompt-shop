@@ -8,6 +8,7 @@ window.KOK_ITEMS = [
     naive: '투자 공부법 블로그 글 써 줘',
     // shotBefore/shotAfter: 대표님 실제 캡처 경로 (예: 'img/blog_before.png'). log: [['11/20','그냥 시킴 → 제목이 밋밋함'], ...] — 실제 기록만
     result: '제목 3안 + 소제목 4개 + 본문 + 태그 10개가 한 번에 나와요',
+    outs: ['제목 3안', '첫 문단 3줄', '소제목 4개 + 본문', '핵심 3줄 요약', '태그 10개'],
     gets: ['빈칸 3개만 채우면 되는 완성 지시문', '막힐 때 덧붙일 한 줄 3개', '고친 판이 나오면 다시 받기'],
     fields: [
       { key: '주제', label: '무엇에 대한 글인가요?', ph: '예: 투자자산운용사 2주 합격 공부법', chips: [] },
@@ -39,6 +40,7 @@ window.KOK_ITEMS = [
     needs: ['Claude 또는 ChatGPT', '무료 요금제 가능'], checked: '', ver: 1,
     naive: '우리 가게 소개 인스타 카드뉴스 만들어 줘',
     result: '카드 7장의 큰 글자·작은 글자·그림 설명 + 본문 글 + 해시태그',
+    outs: ['카드 7장 큰 글자', '장마다 작은 글자', '넣을 그림 설명', '본문 글 5줄', '해시태그 10개'],
     gets: ['빈칸 3개만 채우면 되는 완성 지시문', '막힐 때 덧붙일 한 줄 3개', '고친 판이 나오면 다시 받기'],
     fields: [
       { key: '소개할것', label: '무엇을 소개하나요?', ph: '예: 동네 꽃집의 12월 꽃 구독', chips: [] },
@@ -70,7 +72,7 @@ window.KOK_ITEMS = [
   { id: 'quiz100', cat: '문제', kind: 'quiz', title: '객관식 100문제 만들고 오류까지 검수', before: '이틀', after: '1시간', needs: ['Claude 유료'], result: '문제·정답·해설 100개 + 검수표', fields: [{ key: '과목' }, { key: '난이도' }, { key: '범위' }, { key: '문항 수' }, { key: '형식' }] },
   { id: 'rewrite', cat: '글쓰기', kind: 'doc', title: '원고 내용은 그대로, 문장만 새로 쓰기', before: '하루', after: '1시간', needs: ['Claude'], result: '내용·숫자는 그대로, 문장만 바뀐 원고 + 바뀐 곳 목록', fields: [{ key: '원고 종류' }, { key: '문체' }, { key: '분량' }] },
   { id: 'device-check', cat: '개발', kind: 'app', title: '웹앱 기기별 화면 점검', before: '반나절', after: '20분', needs: ['Claude Code'], result: '폴드~PC 8가지 크기 점검표 + 화면 캡처', fields: [{ key: '사이트 주소' }, { key: '꼭 볼 화면' }] },
-  { id: 'payment', cat: '개발', kind: 'app', title: '웹앱에 결제창 붙이는 순서', before: '일주일', after: '반나절', needs: ['Claude Code', '결제 대행사 계약'], result: '결제창·서버 확인·환불까지 순서표와 코드', fields: [{ key: '결제사' }, { key: '상품' }, { key: '가격' }] },
+  { id: 'payment', cat: '개발', kind: 'app', cover: 'pay', title: '웹앱에 결제창 붙이는 순서', before: '일주일', after: '반나절', needs: ['Claude Code', '결제 대행사 계약'], result: '결제창·서버 확인·환불까지 순서표와 코드', fields: [{ key: '결제사' }, { key: '상품' }, { key: '가격' }] },
   { id: 'auto-dm', cat: 'SNS', kind: 'cards', cover: 'dm', title: '댓글 남기면 자동 DM 보내기 세팅', before: '반나절', after: '30분', needs: ['인스타 프로 계정'], result: '키워드·DM 문구·세팅 순서', fields: [{ key: '키워드' }, { key: '보낼 것' }] },
   { id: 'sfx', cat: '영상', kind: 'reel', cover: 'sound', title: '영상 효과음 직접 만들기', before: '3시간', after: '20분', needs: ['Claude 유료', '코드 실행'], result: '영상에 맞춘 효과음 파일 묶음', fields: [{ key: '영상 길이' }, { key: '분위기' }] },
 ];

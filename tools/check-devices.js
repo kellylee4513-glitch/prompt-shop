@@ -1,7 +1,7 @@
 /* 콕한방 기기별 화면 점검 (더오를패스 tools/check-devices.js 방식)
    사용: app 폴더에서 python -m http.server 8766 띄운 뒤
          NODE_PATH=$(npm root -g) node tools/check-devices.js [주소]
-   검사: 가로 넘침, 스크립트 오류, 화면 이동(홈·찾기·상세·열림·복사·막힘·보관함·내 정보·안내), 무료 지시문 빈칸→복사 흐름
+   검사: 가로 넘침(옆으로 넘기는 줄 .rl·.chips 안쪽은 제외 — 그 줄 자체는 검사), 스크립트 오류, 화면 이동(홈·찾기·상세·열림·복사·막힘·보관함·내 정보·안내), 무료 지시문 빈칸→복사 흐름
    화면은 tools/shots/ 에 저장 */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -20,7 +20,7 @@ const OUT = path.join(__dirname, 'shots'); fs.mkdirSync(OUT, { recursive: true }
     const bad = [];
     for (const r of ROUTES) {
       await p.goto(URL + '#/' + r); await p.waitForTimeout(350);
-      const o = await p.evaluate(() => { const W = document.documentElement.clientWidth; const x = []; document.querySelectorAll('#app *').forEach(e => { const q = e.getBoundingClientRect(); if (q.width && q.right > W + 1 && getComputedStyle(e).position !== 'fixed') x.push(e.className || e.tagName); }); return { sw: document.documentElement.scrollWidth > W, x: [...new Set(x)].slice(0, 3), tabs: !!document.querySelector('.tabs') }; });
+      const o = await p.evaluate(() => { const W = document.documentElement.clientWidth; const x = []; document.querySelectorAll('#app *').forEach(e => { const q = e.getBoundingClientRect(); if (q.width && q.right > W + 1 && getComputedStyle(e).position !== 'fixed' && !e.closest('.rl,.chips')) x.push(e.className || e.tagName); }); return { sw: document.documentElement.scrollWidth > W, x: [...new Set(x)].slice(0, 3), tabs: !!document.querySelector('.tabs') }; });
       if (o.sw || o.x.length) bad.push(r + ' 넘침:' + o.x.join(','));
       if (['home', 'find', 'box', 'my'].includes(r) && !o.tabs) bad.push(r + ' 아래 탭 없음');
       if (['home', 'item/naver-blog', 'open/naver-blog'].includes(r)) await p.screenshot({ path: path.join(OUT, `${n}_${r.replace('/', '_')}.png`) });
