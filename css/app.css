@@ -286,3 +286,13 @@ body.lock{overflow:hidden}
 .legal .sum{background:var(--bg);margin-top:16px}
 .lg-t{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}.lg-t th,.lg-t td{border:1px solid var(--line);padding:6px 7px;text-align:left;vertical-align:top}.lg-t th{background:var(--bg)}
 .infos .biz a,.legal .biz a{display:inline;background:none;padding:0;border-radius:0;font-weight:400;box-shadow:none}
+
+/* 막혔어요 제보 */
+.rep{background:#fff;border-radius:18px;padding:4px 16px 18px;margin-top:22px}.rep .sec{margin:18px 0 4px}
+.rep-p{color:var(--g1);font-size:14px;margin:0 0 6px;line-height:1.5}
+.rq{display:block;font-size:14.5px;margin:16px 0 8px}.rq small{color:var(--g2);font-weight:500}
+.chips.rc{margin:0}.chips.rc .chip{font-size:14px;padding:7px 12px;border-width:1px}.chips.rc .chip.on{background:#EAF2FF;border-color:var(--b);color:var(--b)}
+.rep textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;font-size:15px;resize:vertical;background:#FAFBFC}
+.rep textarea:focus{outline:none;border-color:var(--b);background:#fff}
+.rep-dm{font-size:13.5px;color:var(--g2);margin:14px 0 0}.rep-dm a{color:var(--g1);text-decoration:underline}
+.rep-ok{text-align:center;padding:22px 0 8px}.rep-ok h3{font-size:19px;margin:8px 0 6px}.rep-ok p{color:var(--g1);font-size:14.5px;line-height:1.6;margin:0}

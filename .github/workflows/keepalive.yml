@@ -1,0 +1,15 @@
+# 콕한방 제보 저장소(Supabase 무료)가 일주일 쉬면 잠들어서, 월·목 아침에 살짝 깨워요.
+name: 제보 저장소 깨우기
+on:
+  schedule:
+    - cron: '0 0 * * 1,4'   # 월·목 09:00 (한국 시간)
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ping
+        run: |
+          curl -fsS -X POST "https://izdeearqrvbnctfjowtq.supabase.co/rest/v1/rpc/ping" \
+            -H "apikey: sb_publishable_eTbVZ1h6PGBm27BS8VEoqA_g8T3V4ki" \
+            -H "Content-Type: application/json" -d '{}'

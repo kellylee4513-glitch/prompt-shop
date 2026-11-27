@@ -6,4 +6,7 @@ window.KOK_CFG = {
   kakaoChannel: '',            // 카카오 채널 주소가 생기면 넣기
   payOn: false,                // 결제 붙기 전에는 false → 유료는 "곧 열려요"
   prices: { single: 990, bundle5: 3900, month: 4900 },
+  // 막혔어요 제보 저장소 (Supabase 'kok-prompt'). 공개용 키라 앱에 있어도 됨 — 손님은 보내기만 가능, 읽기는 막혀 있음
+  reportUrl: 'https://izdeearqrvbnctfjowtq.supabase.co/rest/v1/reports',
+  reportKey: 'sb_publishable_eTbVZ1h6PGBm27BS8VEoqA_g8T3V4ki',
 };

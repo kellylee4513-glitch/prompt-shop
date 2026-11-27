@@ -82,6 +82,7 @@
   const empty = (face, title, text, actions) => `<div class="empty">${kok(76, face)}<b class="et">${title}</b><p>${text}</p>${actions ? `<div class="ea">${actions}</div>` : ''}</div>`;
   const left = n => n ? `빈칸 ${n}개만 더 채우면 복사할 수 있어요` : '지시문 복사';
 
+  const REP_KIND = ['결과가 엉뚱해요', '빈칸이 헷갈려요', 'AI가 거절해요', '너무 짧거나 길어요', '복사가 안 돼요', '기타'];
   // ---- 화면들 ----
   const V = {
     home() {
@@ -146,8 +147,14 @@
       const it = byId(id); if (!it) return V.home();
       return `${top('막혔어요')}<div class="center sm">${kok(70, 'dizzy')}<h2>어디서 막혔나요?</h2><p>골라서 이어서 보내면 돼요</p></div>
       <div class="tips">${(it.tips || []).map((t, i) => `<div class="tip"><b>${esc(t.when)}</b><p>${esc(t.add)}</p><button onclick="KOK.copyText(${JSON.stringify(t.add).replace(/"/g, '&quot;')}, null, this)">${ic('copy', 15)}<span>이 한 줄 복사</span></button></div>`).join('')}</div>
-      <p class="fine">그래도 안 되면 결과 화면을 캡처해서 보내 주세요. 다음 판에 고쳐 넣어요.</p>
-      <div class="bar"><a class="btn ghost" href="${C.insta}" target="_blank" rel="noopener">인스타 DM으로 묻기</a></div>`;
+      <section class="rep" id="rep"><h3 class="sec">그래도 안 되면 알려 주세요</h3><p class="rep-p">보내 주신 내용을 모아서 지시문을 고쳐요. 이름·연락처는 받지 않아요.</p>
+        <b class="rq">어떤 일이 있었나요?</b><div class="chips rc">${REP_KIND.map(k => `<button class="chip" onclick="KOK.rpick(this,'kind')">${k}</button>`).join('')}</div>
+        <b class="rq">어느 AI에서 썼나요?</b><div class="chips rc">${['ChatGPT', 'Claude', 'Gemini', '기타'].map(k => `<button class="chip" onclick="KOK.rpick(this,'ai')">${k}</button>`).join('')}</div>
+        <b class="rq">자세히 <small>(선택)</small></b><textarea id="rtxt" rows="3" maxlength="1000" placeholder="예: 제목이 3개가 아니라 1개만 나와요"></textarea>
+        <b class="rq">AI가 준 결과 붙여넣기 <small>(선택)</small></b><textarea id="rout" rows="3" maxlength="3000" placeholder="이상하게 나온 부분만 붙여 넣어도 돼요"></textarea>
+        <p class="rep-dm">급하면 <a href="${C.insta}" target="_blank" rel="noopener">인스타 DM</a>으로도 물어볼 수 있어요.</p>
+      </section>
+      <div class="bar"><button class="btn" onclick="KOK.rsend('${id}', this)">고쳐 달라고 보내기</button></div>`;
     },
     box() {
       const mine = ITEMS.filter(x => S.opened[x.id] || S.fills[x.id]);
@@ -178,6 +185,23 @@
     back() { if (history.length > 1) history.back(); else location.hash = '#/home'; },
     search(q) { clearTimeout(timer); timer = setTimeout(() => { paint(V.find(q)); const el = document.getElementById('q'); el.focus(); el.setSelectionRange(q.length, q.length); }, 150); },
     clear() { V._cat = '전체'; paint(V.find('')); document.getElementById('q').focus(); },
+    rpick(b, k) { b.parentNode.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); (V._rep = V._rep || {})[k] = b.textContent; },
+    async rsend(id, btn) {
+      const r = V._rep || {}; if (!r.kind) { toast('어떤 일이 있었는지 하나 골라 주세요'); return; }
+      const v = x => (document.getElementById(x) || {}).value || '';
+      const body = { item_id: id, kind: r.kind, ai: r.ai || null, detail: v('rtxt').trim().slice(0, 1000) || null, output: v('rout').trim().slice(0, 3000) || null };
+      btn.disabled = true; btn.textContent = '보내는 중…';
+      try {
+        const res = await fetch(C.reportUrl, { method: 'POST', headers: { apikey: C.reportKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) });
+        if (!res.ok) throw new Error(res.status);
+        V._rep = {}; S.reported = S.reported || {}; S.reported[id] = Date.now(); save();
+        document.getElementById('rep').innerHTML = `<div class="rep-ok">${kok(56, 'wink')}<h3>받았어요, 고마워요!</h3><p>모아서 지시문을 고칠게요.<br>고치면 상세 화면 ‘고친 기록’에 남겨요.</p></div>`;
+        btn.textContent = '다른 지시문 보기'; btn.disabled = false; btn.onclick = () => { location.hash = '#/home'; };
+      } catch (e) {
+        btn.disabled = false; btn.textContent = '고쳐 달라고 보내기';
+        toast('보내지 못했어요. 잠시 뒤 다시 눌러 주세요');
+      }
+    },
     cat(c) { V._cat = c; paint(V.find((document.getElementById('q') || {}).value || '')); },
     set(id, k, v, typing) {
       S.fills[id] = S.fills[id] || {}; S.fills[id][k] = v; save();
