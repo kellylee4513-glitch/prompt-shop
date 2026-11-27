@@ -157,7 +157,7 @@
     },
     my() {
       return `${top('내 정보', false)}<div class="menu"><div class="acct">${kok(44)}<div><b>로그인은 곧 열려요</b><small>카카오·Google로 시작할 수 있게 준비 중이에요</small></div></div>
-      <a href="${C.insta}" target="_blank" rel="noopener">인스타 @yellowscarf_official ${ic('arrow', 16)}</a>
+      <a href="${C.insta}" target="_blank" rel="noopener">인스타 @kok_prompt ${ic('arrow', 16)}</a>
       <a href="#/info">이용 안내 · 환불 기준 ${ic('arrow', 16)}</a></div>${tabs('my')}`;
     },
     info() {
