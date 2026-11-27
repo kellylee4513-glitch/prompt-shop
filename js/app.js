@@ -87,7 +87,7 @@
     home() {
       const free = ITEMS.filter(x => x.free), paid = ITEMS.filter(x => !x.free);
       return `<header class="top home"><div class="logo">${kok(30)}<b>${esc(C.name)}</b></div></header>
-      <section class="hero"><div class="hx"><h2>오늘 뭘 <em>10분</em> 만에<br>끝내 볼까요?</h2>${kok(80, 'wink')}</div><p>직접 돌려 보고 고친 AI 지시문만 모았어요.<br>빈칸만 채우면 바로 써요.</p>
+      <section class="hero"><div class="hx"><h2>오늘 뭘 <em class="numup">10분</em> 만에<br>끝내 볼까요?</h2>${kok(80, 'wink')}</div><p>직접 돌려 보고 고친 AI 지시문만 모았어요.<br>빈칸만 채우면 바로 써요.</p>
       <ol class="how"><li><b>1</b>고르기</li><li><b>2</b>빈칸 채우기</li><li><b>3</b>복사해서 붙이기</li></ol></section>
       <a class="search" href="#/find">${ic('search', 19)}<span>예: 블로그, 릴스, 문제 만들기</span></a>
       <div class="sech"><h3 class="sec">먼저 써 보세요<small>${free.length}개</small></h3></div><div class="list">${free.map(card).join('')}</div>
@@ -109,7 +109,7 @@
       return `${top('')}<div class="detail">${thumb(it, true)}
       <div class="chk${it.checked ? '' : ' wait'}">${it.checked ? `${ic('check', 14)}${esc(it.checked)} 직접 돌려 보고 점검 · ${it.ver}판` : '점검 날짜는 운영자가 직접 돌려 본 뒤 표시돼요'}</div>
       <h2>${esc(it.title)}</h2>
-      <div class="tbox"><small>걸리는 시간</small><p class="big"><s>${esc(it.before)}</s><span>${ic('arrow', 18)}</span><b>${esc(it.after)}</b></p>
+      <div class="tbox"><small>걸리는 시간</small><p class="big"><s>${esc(it.before)}</s><span>${ic('arrow', 18)}</span><b class="numup">${esc(it.after)}</b></p>
         <div class="tr"><span>혼자 할 때</span><i><u style="width:100%"></u></i><em>${esc(it.before)}</em></div>
         <div class="tr on"><span>이 지시문으로</span><i><u style="width:${Math.max(4, Math.round(mins(it.after) / mins(it.before) * 100))}%"></u></i><em>${esc(it.after)}</em></div></div>
       <p class="res">${esc(it.result)}</p>
@@ -239,6 +239,17 @@
     paint(r === 'find' ? V.find('') : f(id), anim);
     document.title = (r === 'item' && byId(id) ? byId(id).title + ' · ' : '') + C.name;
     onScroll();
+    if (anim) countUp();
+  }
+  // 숫자가 0에서 올라가는 강조 (아정당 방식)
+  function countUp() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('.numup').forEach(el => {
+      const t = el.textContent, m = t.match(/^(\d+)(.*)$/); if (!m) return;
+      const n = +m[1], rest = m[2], t0 = performance.now(), d = 700;
+      const step = now => { const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(n * e) + rest; if (k < 1) requestAnimationFrame(step); };
+      el.textContent = '0' + rest; requestAnimationFrame(step);
+    });
   }
   window.addEventListener('hashchange', () => { const s = document.querySelector('.sheet-bg'); s && s.remove(); document.body.classList.remove('lock'); document.querySelectorAll('.toast').forEach(x => { if (!/^#\/done\//.test(location.hash)) x.remove(); }); render(); window.scrollTo(0, 0); });
   render();
