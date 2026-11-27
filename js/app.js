@@ -76,7 +76,7 @@
       return `<header class="h1top"><b>${esc(C.name)}<em>.</em></b></header>
       <a class="h1sr" href="#/find">${ic('search', 18)}<span>블로그, 릴스, 요약노트…</span></a>
       <section class="bn"><small>한 사람이 만들어 파는 지시문 가게</small><h1>열 번 말해도 안 되던 걸<br><b>빈칸 3개</b>로 끝내요</h1><p>직접 돌려 보고 고친 지시문만 모았어요.<br>빈칸만 채우면 바로 써요.</p>
-        <div class="who"><span>더</span>더오를 대표 · 더오를패스 만든 사람</div><div class="bk2">${kok(84, 'wink', '#FFD21F')}</div></section>
+        <div class="bk2">${kok(84, 'wink', '#FFD21F')}</div></section>
       <h2 class="sh main">무료로 써 보기<small>${free.length}개</small></h2><div class="rl">${free.map(card).join('')}</div>
       <h2 class="sh">한 건 ${won(C.prices.single)}<a href="#/find">전체 ›</a></h2><div class="rl p">${paid.map(card).join('')}</div>
       <a class="more-all" href="#/find">전체 ${ITEMS.length}개 보기${ic('arrow', 15)}</a>
@@ -97,7 +97,7 @@
       return `${top('')}<div class="dt">
       <div class="cv">${tile(it, 48)}<span class="fr${it.free ? '' : ' p'}">${it.free ? '무료' : open ? '열림' : won(C.prices.single)}</span></div>
       <h1>${esc(it.title)}</h1>
-      <div class="mk"><b>더오를 대표</b><small>· ${it.needs.map(esc).join(' · ')}</small>${it.checked ? `<span class="ck">${ic('check', 14)}${esc(it.checked)} 직접 점검 · ${it.ver}판</span>` : ''}</div>
+      <div class="mk"><b>쓰는 곳</b><small>· ${it.needs.map(esc).join(' · ')}</small>${it.checked ? `<span class="ck">${ic('check', 14)}${esc(it.checked)} 직접 점검 · ${it.ver}판</span>` : ''}</div>
       <div class="tb"><div><small>혼자 쓰면</small><s>${esc(it.before)}</s></div><span>${ic('right', 20)}</span><div><small>빈칸 채우면</small><b class="numup">${esc(it.after)}</b></div></div>
       ${exs.every(e => e[1]) ? `<h4>예시로 넣은 빈칸</h4><div class="ex">${exs.map(e => `<p><small>${esc(e[0])}</small>${esc(e[1])}</p>`).join('')}</div>`
         : `<h4>채울 빈칸 ${it.fields.length}개</h4><div class="ex"><div class="ks">${it.fields.map(f => `<span>${esc(f.key)}</span>`).join('')}</div></div>`}
