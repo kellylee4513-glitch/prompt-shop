@@ -16,18 +16,9 @@
   const S = Object.assign({ opened: {}, fills: {}, feedback: {} }, store.get());
   const save = () => store.set(S);
 
-  // ---- 마스코트 콕콕이 (3D) ----
-  const K = '#1d1d1f';
-  const FACE = {
-    base: `<ellipse cx="-11" cy="0" rx="5.5" ry="7.5" fill="${K}"/><circle cx="-9" cy="-3" r="1.8" fill="#fff"/><ellipse cx="11" cy="0" rx="5.5" ry="7.5" fill="${K}"/><circle cx="13" cy="-3" r="1.8" fill="#fff"/>`,
-    happy: `<path d="M-18 2 q7 -10 14 0 M4 2 q7 -10 14 0" stroke="${K}" stroke-width="3.8" fill="none" stroke-linecap="round"/><path d="M-9 13 q9 9 18 0" stroke="${K}" stroke-width="3.2" fill="none" stroke-linecap="round"/><ellipse cx="-22" cy="12" rx="5.5" ry="3.2" fill="#ff8a1c" opacity=".4"/><ellipse cx="22" cy="12" rx="5.5" ry="3.2" fill="#ff8a1c" opacity=".4"/>`,
-    wink: `<ellipse cx="-11" cy="0" rx="5.5" ry="7.5" fill="${K}"/><circle cx="-9" cy="-3" r="1.8" fill="#fff"/><path d="M5 1 q6 -7 12 0" stroke="${K}" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M-7 14 q7 5 14 0" stroke="${K}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
-    focus: `<ellipse cx="-11" cy="0" rx="5.5" ry="7.5" fill="${K}"/><ellipse cx="11" cy="0" rx="5.5" ry="7.5" fill="${K}"/><path d="M-18 -10 l13 4 M18 -10 l-13 4" stroke="${K}" stroke-width="3" stroke-linecap="round"/><rect x="-7" y="12" width="14" height="3.5" rx="1.7" fill="${K}"/>`,
-    dizzy: `<path d="M-11 0 m-6 0 a6 6 0 1 1 6 6 a3.5 3.5 0 1 1 -3 -4 M11 0 m-6 0 a6 6 0 1 1 6 6 a3.5 3.5 0 1 1 -3 -4" stroke="${K}" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M-8 16 q4 -3 8 0 q4 3 8 0" stroke="${K}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
-    wow: `<circle cx="-11" cy="-2" r="7.5" fill="#fff" stroke="${K}" stroke-width="2.5"/><circle cx="-11" cy="-1" r="3.5" fill="${K}"/><circle cx="11" cy="-2" r="7.5" fill="#fff" stroke="${K}" stroke-width="2.5"/><circle cx="11" cy="-1" r="3.5" fill="${K}"/><ellipse cx="0" cy="15" rx="4" ry="5" fill="${K}"/>`,
-  };
-  // spark: 머리 옆 반짝이 선 색 (검은 배너 위에서는 노랑)
-  const kok = (h, face = 'base', spark = K) => `<svg class="kok" width="${Math.round(h * 140 / 110)}" height="${h}" viewBox="0 0 140 110" aria-hidden="true"><path d="M128 28 l5 -6 M132 40 l8 -1 M126 52 l6 4" stroke="${spark}" stroke-width="3" stroke-linecap="round"/><g filter="url(#ds)"><path d="M92 58 Q108 52 118 44" stroke="url(#ga)" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="120" cy="42" r="7.5" fill="url(#g3)"/><circle cx="55" cy="56" r="42" fill="url(#g3)"/></g><ellipse cx="39" cy="31" rx="12" ry="6.5" fill="#fff" opacity=".75" transform="rotate(-25 39 31)"/><g transform="translate(56 58)">${FACE[face]}</g></svg>`;
+  // ---- 마스코트 콕콕이 (js/kok.js, v14-A 평면 2톤) ----
+  // spark가 노랑이면 검은 배경용(반짝 선·별을 노랑으로)
+  const kok = (h, face = 'base', spark) => window.kok(h, face, { dark: spark === '#FFD21F' });
 
   // ---- 선 아이콘 ----
   const IC = {
@@ -75,7 +66,7 @@
       const free = ITEMS.filter(x => x.free), paid = ITEMS.filter(x => !x.free);
       return `<header class="h1top"><b>${esc(C.name)}<em>.</em></b></header>
       <a class="h1sr" href="#/find">${ic('search', 18)}<span>블로그, 릴스, 요약노트…</span></a>
-      <section class="bn"><small>한 사람이 만들어 파는 지시문 가게</small><h1>열 번 말해도 안 되던 걸<br><b>빈칸 3개</b>로 끝내요</h1><p>직접 돌려 보고 고친 지시문만 모았어요.<br>빈칸만 채우면 바로 써요.</p>
+      <section class="bn"><small>오늘 할 일, AI한테 콕 맡겨요</small><h1>열 번 말해도 안 되던 걸<br><b>빈칸 3개</b>로 끝내요</h1><p>직접 돌려 보고 고친 지시문만 모았어요.<br>빈칸만 채우면 바로 써요.</p>
         <div class="bk2">${kok(84, 'wink', '#FFD21F')}</div></section>
       <h2 class="sh main">무료로 써 보기<small>${free.length}개</small></h2><div class="rl">${free.map(card).join('')}</div>
       <h2 class="sh">한 건 ${won(C.prices.single)}<a href="#/find">전체 ›</a></h2><div class="rl p">${paid.map(card).join('')}</div>
