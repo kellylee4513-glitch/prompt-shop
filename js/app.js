@@ -398,7 +398,7 @@
       sheet(m === 'toss' ? `<h3>결제가 끝나지 않았어요</h3><p>${esc((e.info && e.info.message) || '결제사에서 승인하지 않았어요.')}<br>청구되지 않았어요. 다른 결제수단으로 다시 해 주세요.</p><button class="btn" data-a="closeF">확인</button>`
         : m === 'already' ? `<h3>이미 산 지시문이에요</h3><p>같은 이메일로 산 지시문이라 이번 결제는 승인하지 않았어요.<br><b>청구되지 않아요.</b> 산 것은 주문번호로 불러올 수 있어요.</p><button class="btn" data-a="closeF">확인</button>${lookupLink()}`
         : m === 'canceled' || m === 'state' ? `<h3>이 주문은 다시 승인할 수 없어요</h3><p>환불됐거나 이미 처리된 주문이에요.<br>궁금하면 주문번호 ${esc(orderId)}로 문의해 주세요.</p><button class="btn" data-a="closeF">확인</button>`
-        : m === 'order' ? `<h3>결제가 끝나지 않았어요</h3><p>청구되지 않았어요. 결제를 시작한 기기·브라우저에서 다시 해 주세요.</p><button class="btn" data-a="closeF">확인</button>`
+        : m === 'order' ? `<h3>이 결제 확인 주소는 이미 쓰였어요</h3><p>결제가 끝났다면 주문번호와 이메일로 불러올 수 있어요.<br>결제를 마치지 않았다면 청구되지 않아요.</p><button class="btn" data-a="closeF">확인</button>${lookupLink()}`
         : `<h3>결제를 확인하지 못했어요</h3><p>인터넷이 불안정했을 수 있어요. 한 번 더 확인해 주세요.<br>같은 결제가 두 번 청구되지는 않아요. 주문번호 ${esc(orderId)}</p><button class="btn" data-a="payRetry">다시 확인하기</button><a class="btn wh" href="${C.insta}" target="_blank" rel="noopener">인스타 DM으로 문의</a>`);
     }
   }

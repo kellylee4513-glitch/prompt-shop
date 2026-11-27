@@ -258,7 +258,7 @@ mark{background:var(--yl);color:var(--k);font-weight:700;border-radius:3px;paddi
 .stephd{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:24px;margin-top:-4px}
 .stp{margin-left:auto;margin-right:44px;font-size:15px;font-weight:800;color:var(--b);background:var(--bl);border-radius:999px;padding:2px 10px}
 .bk{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 6px 0 0;font-size:15px;font-weight:700;color:var(--g3)}
-.sfoot{position:sticky;bottom:0;width:100%;background:#fff;padding:10px 0 8px;display:flex;flex-direction:column;gap:8px;z-index:2;box-shadow:0 -8px 12px -8px rgba(17,17,17,.12)}
+.sfoot{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));width:100%;background:#fff;padding:10px 0 calc(16px + env(safe-area-inset-bottom));margin-bottom:-8px;display:flex;flex-direction:column;gap:8px;z-index:2;box-shadow:0 -8px 12px -8px rgba(17,17,17,.12)}
 .sfoot .btn{width:100%}
 .sheet .bizl{font-size:15px;color:var(--g1);margin-top:2px}
 .agree a,.sheet .pnote a{text-decoration:underline}
