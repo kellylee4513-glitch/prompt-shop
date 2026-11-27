@@ -260,7 +260,7 @@ mark{background:var(--yl);color:var(--k);font-weight:700;border-radius:3px;paddi
 /* 결제 수정 (2026-11-28): 오류는 칸 아래 빨간 글씨 · 안내 15px 이상 · 체크 영역 44px */
 .lb{font-size:15px;font-weight:700;color:var(--k);margin-bottom:-4px}
 .hint,.sheet .hint{font-size:15px;line-height:1.5;color:var(--g1);margin-top:-4px}
-.payf input.bad{border:2px solid #D92D20}
+.payf input.bad,.payf input.bad:focus{border:2px solid #D92D20}
 .err,.sheet .err{display:flex;gap:6px;align-items:flex-start;width:100%;text-align:left;color:#D92D20;font-size:15px;font-weight:700;line-height:1.45;margin-top:-4px}.err .ic{flex:none;margin-top:2px}
 .err[hidden],.sheet .err[hidden]{display:none}
 .err.info,.sheet .err.info{color:var(--k);font-weight:500;background:var(--bl);border-radius:12px;padding:10px 12px;margin-top:0}.err.info .ic{color:var(--b)}.err.info a{text-decoration:underline;font-weight:800;color:var(--b)}
