@@ -178,7 +178,12 @@ Deno.serve(async (req) => {
     if (!o) return json({ ok: false, status: 'not_found' });
     if (o.status === 'paid') return json({ ok: true, order: pub(o) });
     if (!PAYABLE.includes(o.status) || o.test !== isTest) return json({ ok: false, status: o.status });
-    const v = await toss('/orders/' + encodeURIComponent(o.id));
+    let v = await toss('/orders/' + encodeURIComponent(o.id));
+    // 주문번호 조회가 안 되면(문서 시험키는 주문번호 조회 미지원) 결제 키로 다시 조회 — orderId·금액이 맞아야만 인정
+    if (!(v.ok && matches(v.t, o))) {
+      const pk = String(body.paymentKey || o.payment_key || '');
+      if (pk && pk.length <= 200) v = await toss('/' + encodeURIComponent(pk));
+    }
     if (v.ok && matches(v.t, o)) { const done = await markPaid(o, v.t); if (done) return json({ ok: true, order: pub(done) }); }
     return json({ ok: false, status: o.status, created_at: o.created_at });
   }

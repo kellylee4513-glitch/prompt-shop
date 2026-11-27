@@ -259,11 +259,11 @@ mark{background:var(--yl);color:var(--k);font-weight:700;border-radius:3px;paddi
 .sk-ic.ok{color:var(--gr)}
 /* 결제 수정 (2026-11-28): 오류는 칸 아래 빨간 글씨 · 안내 15px 이상 · 체크 영역 44px */
 .lb{font-size:15px;font-weight:700;color:var(--k);margin-bottom:-4px}
-.hint{font-size:15px;line-height:1.5;color:var(--g1);margin-top:-4px}
+.hint,.sheet .hint{font-size:15px;line-height:1.5;color:var(--g1);margin-top:-4px}
 .payf input.bad{border:2px solid #D92D20}
-.err{display:flex;gap:6px;align-items:flex-start;width:100%;text-align:left;color:#D92D20;font-size:15px;font-weight:700;line-height:1.45;margin-top:-4px}.err .ic{flex:none;margin-top:2px}
-.err[hidden]{display:none}
-.err.info{color:var(--k);font-weight:500;background:var(--bl);border-radius:12px;padding:10px 12px;margin-top:0}.err.info .ic{color:var(--b)}.err.info a{text-decoration:underline;font-weight:800;color:var(--b)}
+.err,.sheet .err{display:flex;gap:6px;align-items:flex-start;width:100%;text-align:left;color:#D92D20;font-size:15px;font-weight:700;line-height:1.45;margin-top:-4px}.err .ic{flex:none;margin-top:2px}
+.err[hidden],.sheet .err[hidden]{display:none}
+.err.info,.sheet .err.info{color:var(--k);font-weight:500;background:var(--bl);border-radius:12px;padding:10px 12px;margin-top:0}.err.info .ic{color:var(--b)}.err.info a{text-decoration:underline;font-weight:800;color:var(--b)}
 .one{width:100%;border:2px solid var(--k);border-radius:14px;padding:12px 16px;display:flex;flex-direction:column;align-items:center;gap:2px;margin:2px 0}
 .one small{font-size:15px;color:var(--g1);font-weight:700}.one b{font-size:30px;font-weight:800;line-height:1.2}.one em{font-style:normal;font-size:15px;color:var(--g1)}
 .rfd{width:100%;text-align:left;font-size:15px;color:var(--g1)}.rfd summary{list-style:none;display:flex;align-items:center;gap:4px;min-height:44px;font-weight:700;color:var(--g3);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.rfd summary::-webkit-details-marker{display:none}

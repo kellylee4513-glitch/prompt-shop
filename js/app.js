@@ -284,7 +284,7 @@
     sheet(`<h3>${esc(it.title)}</h3>
       <div class="one"><small>이 지시문 한 건</small><b>${won(C.prices.single)}</b><em>한 번만 결제 · 자동 결제 없음</em></div>
       <div class="payf"><label class="lb" for="pEmail">이메일</label>
-      <input id="pEmail" type="email" inputmode="email" autocomplete="email" placeholder="예: name@naver.com" aria-describedby="pEmailHint" oninput="this.classList.remove('bad')">
+      <input id="pEmail" type="email" inputmode="email" autocomplete="email" placeholder="예: name@naver.com" aria-describedby="pEmailHint" oninput="this.classList.remove('bad');KOK.hideErr('eEmail')">
       <p class="hint" id="pEmailHint">주문 확인·다른 기기 불러오기·환불 문의 때 써요. 메일은 보내지 않아요.</p>${errBox('eEmail')}
       <label class="agree"><input id="pAg1" type="checkbox" onchange="this.checked&&KOK.hideErr('eAg1')"><span><b>[필수] 개인정보 수집·이용 동의</b><br>이메일·주문 기록을 주문 확인·다른 기기 불러오기·환불 처리에 써요. 5년 보관 후 지워요(전자상거래법). 동의하지 않으면 결제할 수 없어요.</span></label>${errBox('eAg1')}
       <label class="agree"><input id="pAg2" type="checkbox" onchange="this.checked&&KOK.hideErr('eAg2')"><span><b>[필수] 환불 기준 확인</b><br>${REFUND_TXT}</span></label>${errBox('eAg2')}
@@ -352,6 +352,7 @@
     const pend = pendAll()[orderId];
     if (!pend) { sheet(`<h3>결제가 끝나지 않았어요</h3><p>청구되지 않았어요.<br>결제를 시작한 기기·브라우저에서 다시 해 주세요.<br>이미 결제 완료 화면을 봤다면 ‘다른 기기에서 산 것 불러오기’에 주문번호와 이메일을 넣어 주세요.</p><button class="btn" onclick="KOK.close()">확인</button>${C.payOn ? '<p class="pnote"><a role="button" onclick="KOK.lookup()">다른 기기에서 산 것 불러오기</a></p>' : ''}`); return; }
     try { sessionStorage.setItem(RETRY, JSON.stringify({ paymentKey, orderId, amount })); } catch (e) { }
+    { const all = pendAll(); if (all[orderId]) { all[orderId].paymentKey = paymentKey; pendSet(all); } } // 승인 응답을 놓쳐도 다음에 이 키로 다시 확인
     sheet('<h3>결제를 확인하고 있어요</h3><p>잠시만 기다려 주세요. 창을 닫지 마세요.</p>', { sticky: true });
     try {
       const r = await payFn({ action: 'confirm', paymentKey, orderId, amount: Number(amount), token: pend.token });
@@ -375,7 +376,7 @@
     for (const id of ids) {
       const x = p[id];
       try {
-        const r = await payFn({ action: 'sync', orderId: id, token: x.token });
+        const r = await payFn({ action: 'sync', orderId: id, token: x.token, paymentKey: x.paymentKey || undefined });
         if (r.ok && r.order) { savePaid(x, r); got = got || { x, r }; }
         else if (['canceled', 'not_found', 'paid'].includes(r.status) || Date.now() - (x.at || 0) > 864e5) pendDel(id);
       } catch (e) { }
