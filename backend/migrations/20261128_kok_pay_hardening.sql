@@ -37,3 +37,24 @@ revoke all on table public.prompts_paid from anon, authenticated;
 revoke all on table public.pay_hits from anon, authenticated;
 revoke all on function public.kok_hit(text[], int, int) from public, anon, authenticated;
 grant execute on function public.kok_hit(text[], int, int) to service_role;
+
+-- ===== 2차 (kok_pay_round2) =====
+alter table public.orders drop constraint if exists orders_status_check;
+alter table public.orders add constraint orders_status_check check (status = any (array['ready','paid','failed','canceled','expired','waiting']));
+alter table public.orders add column if not exists recover_code text;   -- 다른 브라우저 복구용 일회용 값
+alter table public.orders add column if not exists recover_exp timestamptz;
+create index if not exists pay_hits_at on public.pay_hits (at);
+create or replace function public.kok_hit(p_keys text[], p_win_sec int, p_max int)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare v_key text; n int; ok boolean := true;
+begin
+  delete from pay_hits where at < now() - interval '1 hour';
+  foreach v_key in array p_keys loop
+    insert into pay_hits(k) values (v_key);
+    select count(*) into n from pay_hits h where h.k = v_key and h.at > now() - make_interval(secs => p_win_sec);
+    if n > p_max then ok := false; end if;
+  end loop;
+  return ok;
+end $$;
+revoke all on function public.kok_hit(text[], int, int) from public, anon, authenticated;
+grant execute on function public.kok_hit(text[], int, int) to service_role;

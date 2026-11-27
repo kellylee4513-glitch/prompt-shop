@@ -20,7 +20,8 @@
   // 결제만 하고 안 연 것 = '구매함', 연 것 = '열림' (서버가 연 시각을 기록)
   const isOpen = id => !!S.paid[id] || !!(S.buys[id] && S.buys[id].opened);
   const badge = id => isOpen(id) ? '열림' : '구매함';
-  const REFUND_TXT = '결제 후 7일 안, 지시문을 열기 전이면 전액 환불. 연 뒤에는 환불되지 않아요.';
+  const REFUND_TXT = '결제 후 7일 안, 지시문을 열기 전이면 전액 환불. 연 뒤에는 환불되지 않아요.';  // 동의 칸·열기 확인 두 곳에만 씀
+  const PAY_READY = !!C.payOn && !!String(C.legalDate || '').trim();  // payOn=true여도 시행일(legalDate)이 비면 결제 준비 중
   Object.keys(S.paid).forEach(id => { const it = byId(id); if (it && S.buys[id]) Object.assign(it, { body: S.paid[id].body, tips: S.paid[id].tips || it.tips }); });
 
   // ---- 마스코트 콕콕이 (js/kok.js, v14-A 평면 2톤) ----
@@ -89,7 +90,7 @@
       const cats = ['전체', ...new Set(ITEMS.map(x => x.cat))], cat = V._cat || '전체';
       const list = ITEMS.filter(x => (cat === '전체' || x.cat === cat) && (!q || (x.title + x.cat).includes(q)));
       return `${head('찾기')}<div class="sbox">${ic('search', 18)}<input id="q" value="${esc(q)}" placeholder="어떤 일을 줄이고 싶나요?" oninput="KOK.search(this.value)" aria-label="검색" enterkeyhint="search" autocomplete="off">${q ? `<button class="clr" onclick="KOK.clear()" aria-label="검색어 지우기">${ic('close', 16)}</button>` : ''}</div>
-      <div class="chips">${cats.map(c => `<button class="chip${c === cat ? ' on' : ''}" onclick="KOK.cat('${c}')">${c}</button>`).join('')}</div>
+      <div class="chips">${cats.map(c => `<button class="chip${c === cat ? ' on' : ''}" data-a="cat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
       <p class="cnt">${q ? `‘${esc(q)}’ 찾은 결과 ` : cat !== '전체' ? esc(cat) + ' ' : '전체 '}<b>${list.length}개</b></p>
       <div class="fg">${list.map(card).join('') || empty('dizzy', q ? `‘${esc(q)}’에 맞는 지시문이 아직 없어요` : '이 분류는 아직 비어 있어요', '다른 낱말로 찾아보거나, 필요한 작업을 알려 주세요.<br>요청이 많은 것부터 만들어요.', `<button class="btn sm wh" onclick="KOK.clear()">처음부터 다시 찾기</button><a class="btn sm" href="${C.insta}" target="_blank" rel="noopener">인스타 DM으로 요청</a>`)}</div>${tabs('find')}`;
     },
@@ -105,15 +106,15 @@
       ${exs.every(e => e[1]) ? `<h4>예시로 넣은 빈칸</h4><div class="ex">${exs.map(e => `<p><small>${esc(e[0])}</small>${esc(e[1])}</p>`).join('')}</div>`
         : `<h4>채울 빈칸 ${it.fields.length}개</h4><div class="ex"><div class="ks">${it.fields.map(f => `<span>${esc(f.key)}</span>`).join('')}</div></div>`}
       <h4>이렇게 나와요</h4>${it.outs ? `<div class="out">${it.outs.map((o, i) => `<p><em>${i + 1}</em>${esc(o)}</p>`).join('')}</div>` : `<p class="res">${esc(it.result)}</p>`}
-      <div class="ph"><b>예시 결과</b>${it.shotAfter ? `<img src="${esc(it.shotAfter)}" alt="이 지시문으로 나온 결과">` : '대표가 직접 돌린 결과가 곧 들어가요'}</div>
+      ${it.shotAfter ? `<div class="ph"><b>예시 결과</b><img src="${esc(it.shotAfter)}" alt="이 지시문으로 나온 결과"></div>` : ''}
       ${it.log && it.log.length ? `<h4>고친 기록</h4><div class="log">${it.log.map(l => `<p><b>${esc(l[0])}</b>${esc(l[1])}</p>`).join('')}</div>` : ''}
       <h4>${it.free ? '받는 것' : won(C.prices.single) + '에 받는 것'}</h4><div class="gt">${(it.gets || ['빈칸 ' + it.fields.length + '개만 채우면 되는 완성 지시문', '막힐 때 덧붙일 한 줄', '고친 판이 나오면 다시 받기']).map(g => `<p>${ic('check', 16)}${esc(g)}</p>`).join('')}</div>
       <h4>지시문 미리보기</h4>${it.body ? `<div class="pvs"><pre>${fill({ body: it.body.split('\n').slice(0, 3).join('\n') }, {}, true)}</pre>${open ? '' : `<div class="lk">${ic('lock', 16)}열면 전체가 보여요</div>`}</div>`
         : `<div class="pvs">${it.preview ? `<p class="pvi">${esc(it.preview)}</p>` : ''}<div class="ks">${it.fields.map(f => `<span>${esc(f.key)}</span>`).join('')}</div><div class="lk">${ic('lock', 16)}${open ? '지시문 열기를 누르면 전체가 보여요' : `빈칸 ${it.fields.length}개를 채우는 지시문 · 결제하고 열면 전체가 보여요`}</div></div>`}
-      <p class="fine">AI·요금제에 따라 결과가 다를 수 있어요${it.free ? '' : `<br>${REFUND_TXT}`}</p></div>
+      <p class="fine">AI·요금제에 따라 결과가 다를 수 있어요${it.free ? '' : ` · <a href="#/legal/refund">환불 기준 보기</a>`}</p></div>
       <div class="bar">${open ? (it.free || isOpen(id) ? `<div class="pz">${it.free ? `<b>무료</b><small>유료는 한 건 ${won(C.prices.single)}</small>` : `<b class="k">열림</b><small>보관함에 있어요</small>`}</div><a class="btn" href="#/open/${id}">빈칸 채우고 쓰기</a>`
-        : `<div class="pz"><b class="k">구매함</b><small>열기 전이면 환불 가능</small></div><button class="btn y" onclick="KOK.openAsk('${id}')">지시문 열기</button>`)
-        : `<div class="pz"><b class="k">${won(C.prices.single)}</b>${(C.ready || {}).bundle5 ? `<small>5개 묶음이면 한 건 ${won(C.prices.bundle5 / 5)}</small>` : '<small>한 건 결제</small>'}</div><button class="btn y" onclick="KOK.buy('${id}')">${C.payOn ? won(C.prices.single) + ' 결제' : '지시문 열기'}</button>`}</div>`;
+        : `<div class="pz"><b class="k">구매함</b><small>열기 전이면 환불 가능</small></div><button class="btn y" data-a="openAsk" data-id="${esc(id)}">지시문 열기</button>`)
+        : `<div class="pz"><b class="k">${won(C.prices.single)}</b>${(C.ready || {}).bundle5 ? `<small>5개 묶음이면 한 건 ${won(C.prices.bundle5 / 5)}</small>` : '<small>한 건 결제</small>'}</div>${C.payOn && !PAY_READY ? '<button class="btn off" disabled>결제 준비 중</button>' : `<button class="btn y" data-a="buy" data-id="${esc(id)}">${C.payOn ? won(C.prices.single) + ' 결제' : '지시문 열기'}</button>`}`}</div>`;
     },
     open(id) {
       const it = byId(id); if (!it || !owned(id)) return V.item(id);
@@ -125,13 +126,13 @@
         const ok = (vals[f.key] || '').trim(), hasChips = !!(f.chips && f.chips.length), picked = hasChips && f.chips.includes(vals[f.key]), typed = picked ? '' : vals[f.key] || '';
         // 예시가 없고 고르는 칸만 있으면(예: 말투) 고르기를 먼저, 직접 쓰기 칸은 아래에
         const chipFirst = hasChips && !f.ph;
-        const inp = `<input class="${typed.trim() ? 'has' : ''}" value="${esc(typed)}" placeholder="${esc(picked ? '다른 말로 쓰려면 여기에 직접 써요' : f.ph || (hasChips ? '고르거나 직접 써도 돼요' : ''))}" oninput="KOK.set('${id}','${f.key}',this.value,true)" enterkeyhint="next">`;
-        const pick = hasChips ? `<div class="pick${chipFirst ? '' : ' below'}">${f.chips.map(c => `<button type="button" class="${vals[f.key] === c ? 'on' : ''}" onclick="KOK.set('${id}','${f.key}',this.textContent)">${esc(c)}</button>`).join('')}</div>` : '';
+        const inp = `<input class="${typed.trim() ? 'has' : ''}" value="${esc(typed)}" placeholder="${esc(picked ? '다른 말로 쓰려면 여기에 직접 써요' : f.ph || (hasChips ? '고르거나 직접 써도 돼요' : ''))}" data-id="${esc(id)}" data-fk="${esc(f.key)}" enterkeyhint="next">`;
+        const pick = hasChips ? `<div class="pick${chipFirst ? '' : ' below'}">${f.chips.map(c => `<button type="button" class="${vals[f.key] === c ? 'on' : ''}" data-a="pick" data-id="${esc(id)}" data-k="${esc(f.key)}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
         return `<label class="fld${ok ? ' ok' : ''}" id="fld${i}"><span class="fh2"><em class="fn">${i + 1}</em>${esc(f.label || f.key)}</span>${chipFirst ? pick + inp : inp + pick}</label>`;
       }).join('')}
       <div class="pv"><div class="pt"><b>완성된 지시문</b><small>빈칸이 들어간 자리는 노란색</small></div><pre id="pv" class="${V._pvOpen ? '' : 'cl'}">${fill(it, vals, true)}</pre>${more > 0 ? `<button class="more" onclick="KOK.more(this, ${more})">${V._pvOpen ? `접기${ic('up', 15)}` : `아래 ${more}줄 더 · 펼쳐 보기${ic('down', 15)}`}</button>` : ''}</div>
       <a class="stuck" href="#/stuck/${id}">결과가 이상하면 <b>막힐 때 한 줄</b>${ic('arrow', 14)}</a></div>
-      <div class="bar"><button id="cp" class="btn${all ? ' y' : ' off'}" ${all ? '' : 'disabled'} onclick="KOK.copy('${id}')">${all ? ic('copy', 19) : ic('lock', 18)}<span>${left(it.fields.length - done)}</span></button></div>`;
+      <div class="bar"><button id="cp" class="btn${all ? ' y' : ' off'}" ${all ? '' : 'disabled'} data-a="copy" data-id="${esc(id)}">${all ? ic('copy', 19) : ic('lock', 18)}<span>${left(it.fields.length - done)}</span></button></div>`;
     },
     done(id) {
       const it = byId(id); if (!it) return V.home();
@@ -139,14 +140,14 @@
       return `${top('복사 완료')}<div class="dn"><div class="kw">${kok(112, 'happy')}<span class="ok">${ic('check', 18, 2.8)}</span></div><h2>복사했어요</h2><p>AI 새 대화에 붙여 넣기만 하면 돼요</p></div>
       <ol class="st"><li><em>1</em><p><b>AI 새 대화 열기</b><small>${it.needs.map(esc).join(' · ')}</small></p></li><li><em>2</em><p><b>입력칸을 길게 눌러 붙여넣기</b><small>PC는 Ctrl + V</small></p></li><li><em>3</em><p><b>보내기</b><small>마음에 안 들면 ‘막힐 때 한 줄’을 덧붙여요</small></p></li></ol>
       <div class="go"><a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기 ›</a><a href="https://claude.ai/new" target="_blank" rel="noopener">Claude 열기 ›</a></div>
-      <div class="fb"><h4>결과 어땠어요?</h4><div>${[['good', '잘 됐어요'], ['fix', '조금 고쳤어요'], ['bad', '막혔어요']].map(([k, t]) => `<button class="${fb === k ? 'on' : ''}" onclick="KOK.fb('${id}','${k}')"${fb === k ? ' aria-pressed="true"' : ''}>${t}</button>`).join('')}</div></div>
+      <div class="fb"><h4>결과 어땠어요?</h4><div>${[['good', '잘 됐어요'], ['fix', '조금 고쳤어요'], ['bad', '막혔어요']].map(([k, t]) => `<button class="${fb === k ? 'on' : ''}" data-a="fb" data-id="${esc(id)}" data-v="${k}"${fb === k ? ' aria-pressed="true"' : ''}>${t}</button>`).join('')}</div></div>
       <details class="mine"><summary>복사한 지시문 다시 보기${ic('arrow', 16)}</summary><pre>${esc(fill(it, S.fills[id] || {}, false))}</pre></details>
-      <div class="bar"><button class="btn wh" onclick="KOK.copy('${id}', true)">다시 복사</button><a class="btn wh" href="#/home">다른 지시문 보기</a></div>`;
+      <div class="bar"><button class="btn wh" data-a="copy" data-id="${esc(id)}" data-again="1">다시 복사</button><a class="btn wh" href="#/home">다른 지시문 보기</a></div>`;
     },
     stuck(id) {
       const it = byId(id); if (!it) return V.home();
       return `${top('막혔어요')}<div class="sk">${kok(62, 'dizzy')}<p><b>어디서 막혔나요?</b><small>맞는 한 줄을 복사해 이어서 보내 보세요</small></p></div>
-      <div class="tp">${(it.tips || []).map(t => `<div class="tip"><p><b>${esc(t.when)}</b><span>${esc(t.add)}</span></p><button aria-label="이 한 줄 복사" onclick="KOK.copyText(${JSON.stringify(t.add).replace(/"/g, '&quot;')}, null, this)">${ic('copy', 15)}<span>복사</span></button></div>`).join('')}</div>
+      <div class="tp">${(it.tips || []).map(t => `<div class="tip"><p><b>${esc(t.when)}</b><span>${esc(t.add)}</span></p><button aria-label="이 한 줄 복사" data-a="tip" data-v="${esc(t.add)}">${ic('copy', 15)}<span>복사</span></button></div>`).join('')}</div>
       <section class="rep" id="rep"><h4>그래도 안 되면 알려 주세요</h4><small class="rep-p">모아서 지시문을 고쳐요. 이름·연락처는 받지 않아요.</small>
         <b class="rq">어떤 일이 있었나요?</b><div class="chips rc">${REP_KIND.map(k => `<button class="chip" onclick="KOK.rpick(this,'kind')">${k}</button>`).join('')}</div>
         <b class="rq">어느 AI에서 썼나요?</b><div class="chips rc">${['ChatGPT', 'Claude', 'Gemini', '기타'].map(k => `<button class="chip" onclick="KOK.rpick(this,'ai')">${k}</button>`).join('')}</div>
@@ -154,23 +155,23 @@
         <b class="rq">AI가 준 결과 붙여넣기 <small>(선택)</small></b><textarea id="rout" rows="2" maxlength="3000" placeholder="이상하게 나온 부분만 붙여 넣어도 돼요"></textarea>
         <p class="rep-dm">급하면 <a href="${C.insta}" target="_blank" rel="noopener">인스타 DM</a>으로도 물어볼 수 있어요.</p>
       </section>
-      <div class="bar"><button class="btn wh" onclick="KOK.rsend('${id}', this)">고쳐 달라고 보내기</button></div>`;
+      <div class="bar"><button class="btn wh" data-a="rsend" data-id="${esc(id)}">고쳐 달라고 보내기</button></div>`;
     },
     box() {
       const mine = ITEMS.filter(x => S.opened[x.id] || S.fills[x.id] || S.buys[x.id]);
       return `${head('보관함')}${mine.length ? `<p class="cnt">쓴 지시문 <b>${mine.length}개</b></p>` : ''}
-      <div class="fg">${mine.map(card).join('') || empty('wink', '보관함이 아직 비어 있어요', '빈칸을 채우거나 복사한 지시문이 여기 모여요.<br>다음에 와서 바로 다시 쓸 수 있어요.', `<a class="btn sm" href="#/home">먼저 써 볼 지시문 보기</a>${C.payOn ? '<button class="btn sm wh" onclick="KOK.lookup()">다른 기기에서 산 것 불러오기</button>' : ''}`)}</div>
-      <div class="note">${ic('lock', 15)}<span>지금은 이 기기에만 저장돼요. 로그인이 생기면 휴대폰·PC에서 같이 보여요.</span></div>${tabs('box')}`;
+      <div class="fg">${mine.map(card).join('') || empty('wink', '보관함이 아직 비어 있어요', '빈칸을 채우거나 복사한 지시문이 여기 모여요.<br>다음에 와서 바로 다시 쓸 수 있어요.', `<a class="btn sm" href="#/home">먼저 써 볼 지시문 보기</a>${C.payOn ? '<button class="btn sm wh" data-a="lookup">다른 기기에서 산 것 불러오기</button>' : ''}`)}</div>
+      <div class="note">${ic('lock', 15)}<span>${C.payOn ? '산 지시문은 주문번호로 다른 기기에서도 불러올 수 있어요. 쓰던 빈칸은 이 기기에만 저장돼요.' : '지금은 이 기기에만 저장돼요. 로그인이 생기면 휴대폰·PC에서 같이 보여요.'}</span></div>${tabs('box')}`;
     },
     my() {
       return `${head('내 정보')}<div class="menu"><div class="acct"><span class="av">${ic('user', 24)}</span><div><b>로그인은 곧 열려요</b><small>카카오·Google로 시작할 수 있게 준비 중이에요</small></div></div>
       <a href="${C.insta}" target="_blank" rel="noopener">인스타 @kok_prompt ${ic('arrow', 16)}</a>
-      ${C.payOn ? `<a role="button" onclick="KOK.lookup()">다른 기기에서 산 지시문 불러오기 ${ic('arrow', 16)}</a>` : ''}
+      ${C.payOn ? `<a role="button" data-a="lookup">다른 기기에서 산 지시문 불러오기 ${ic('arrow', 16)}</a>` : ''}
       <a href="#/info">이용 안내 · 환불 기준 ${ic('arrow', 16)}</a></div>
       ${C.payOn && Object.keys(S.buys).length ? `<div class="note">${ic('lock', 15)}<span>산 지시문 ${Object.keys(S.buys).length}개 · 주문번호 ${Object.values(S.buys).map(b => esc(b.orderId)).join(', ')}</span></div>` : ''}${tabs('my')}`;
     },
     info() {
-      return `${top('안내')}<div class="infos"><div class="sum"><h4>환불 기준 요약${C.payOn ? '' : ' (초안)'}</h4><p>· 무료 지시문은 결제가 없어요</p><p>· 결제 후 7일 안, 지시문을 열기 전이면 전액 환불</p><p>· 연 뒤에는 환불되지 않아요</p><p>· 결과는 AI와 요금제에 따라 달라질 수 있어요</p></div>
+      return `${top('안내')}<div class="infos"><div class="sum"><h4>환불 기준 요약${C.payOn ? '' : ' (초안)'}</h4><p>· 무료 지시문은 결제가 없어요</p><p>· 결제 후 7일 안, 지시문을 열기 전이면 전액 환불</p><p>· 자세한 기준은 아래 환불 규정</p><p>· 결과는 AI와 요금제에 따라 달라질 수 있어요</p></div>
       <a href="#/legal/terms">이용약관 ${ic('arrow', 16)}</a><a href="#/legal/privacy">개인정보처리방침 ${ic('arrow', 16)}</a><a href="#/legal/refund">환불 규정 ${ic('arrow', 16)}</a>
       <div class="sum"><h4>사업자 정보</h4>${KOK_LEGAL.biz()}</div></div>`;
     },
@@ -233,7 +234,7 @@
     },
     fb(id, k) { S.feedback[id] = k; save(); if (k === 'bad') location.hash = '#/stuck/' + id; else { toast('알려 주셔서 고마워요'); const y = scrollY; render(false); scrollTo(0, y); } },
     buy(id) {
-      if (C.payOn) return payAsk(id);
+      if (C.payOn) return PAY_READY ? payAsk(id) : toast('결제 준비 중이에요');
       sheet(`<span class="sk-ic">${ic('bell', 28, 2)}</span><h3>유료 지시문은 곧 열려요</h3><p>지금은 무료 지시문 2개를 먼저 열어 두었어요.<br>열리면 인스타로 가장 먼저 알려 드릴게요.</p>
       <div class="one"><small>열리면 한 건</small><b>${won(C.prices.single)}</b><em>한 번만 결제 · 자동 결제 없음</em></div>
       <p class="pnote">가격은 열 때 다시 알려 드려요. 지금 결제되는 건 없어요.</p>
@@ -252,19 +253,26 @@
   const TEST_NOTE = '지금 결제창은 <b>시험용</b>이라 실제로 청구되지 않아요.';
   const EMAIL_OK = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/.test(e);
   const PEND = 'kok_pay_pending', RETRY = 'kok_pay_retry';
-  let busy = false;
-  // 결제 대기(PEND): 주문번호별로 저장 { [orderId]: { orderId, token, email, item, at } } — 승인 응답을 놓쳐도 다음에 열 때 서버에 다시 확인
+  let busy = false, lastEmail = '', draft = null, lastOrder = null;
+  // 결제 대기(PEND): 주문번호별로 저장 { [orderId]: { orderId, token, email, item, at, paymentKey? } } — 승인 응답을 놓쳐도 다음에 열 때 서버에 다시 확인
   const pendAll = () => { let p = {}; try { p = JSON.parse(localStorage.getItem(PEND) || '{}') || {}; } catch (e) { } if (p && p.orderId) p = { [p.orderId]: p }; return p; };
   const pendSet = p => { try { Object.keys(p).length ? localStorage.setItem(PEND, JSON.stringify(p)) : localStorage.removeItem(PEND); } catch (e) { } };
   const pendDel = id => { const p = pendAll(); delete p[id]; pendSet(p); };
   const errBox = (id, msg) => `<p class="err" id="${id}" role="alert"${msg ? '' : ' hidden'}>${ic('alert', 16, 2.4)}<span>${msg || ''}</span></p>`;
-  // 칸 아래 빨간 오류 + 그 칸이 보이게 스크롤
-  function showErr(id, msg, focusEl) {
-    const e = document.getElementById(id); if (!e) { toast(msg); return; }
-    e.hidden = false; e.querySelector('span').textContent = msg;
-    const t = focusEl ? document.getElementById(focusEl) : e;
-    (t || e).scrollIntoView({ block: 'center', behavior: 'smooth' }); if (t && t.focus && focusEl) t.focus({ preventScroll: true });
+  const bizLine = () => `<p class="bizl">${esc(KOK_BIZ.name)} · 고객센터 ${esc(KOK_BIZ.tel)}</p>`;
+  const lookupLink = (useLast) => `<p class="pnote"><a role="button" data-a="lookup"${useLast ? ' data-v="1"' : ''}>다른 기기에서 산 것 불러오기</a></p>`;
+  // 칸 아래 빨간 오류 (여러 개면 한꺼번에) + 첫 오류 칸이 보이게 스크롤
+  function showErrs(list) {
+    let first = null;
+    list.forEach(([id, msg, inputId]) => {
+      const e = document.getElementById(id); if (!e) { toast(msg); return; }
+      e.hidden = false; e.className = 'err'; e.querySelector('span').textContent = msg;
+      const inp = inputId && document.getElementById(inputId); if (inp) inp.classList.add('bad');
+      first = first || inp || e;
+    });
+    if (first) { first.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (first.focus && first.tagName === 'INPUT') first.focus({ preventScroll: true }); }
   }
+  const showErr = (id, msg, inputId) => showErrs([[id, msg, inputId]]);
   const hideErr = (...ids) => ids.forEach(i => { const e = document.getElementById(i); if (e) e.hidden = true; });
   async function payFn(body) {
     const r = await fetch(C.payUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-region': 'ap-northeast-2' }, body: JSON.stringify(body) });
@@ -276,100 +284,126 @@
     if (window.TossPayments) return Promise.resolve();
     return new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://js.tosspayments.com/v2/standard'; s.onload = ok; s.onerror = () => no(new Error('sdk')); document.head.appendChild(s); });
   }
-  const REFUND_SHEET = `<details class="rfd"><summary>환불 규정 자세히 보기${ic('down', 15)}</summary><div>
-    <p>· ${REFUND_TXT}</p><p>· ‘열기’는 결제 후 <b>지시문 열기</b>를 눌러 전체를 처음 본 때예요.</p><p>· 지시문이 열리지 않거나 소개와 다르면 연 뒤에도 바꿔 드리거나 환불해요.</p><p>· 환불은 주문번호와 이메일을 고객센터(${esc(KOK_BIZ.tel)}) 또는 인스타 DM으로 알려 주세요.</p></div></details>`;
-  // 1) 결제 안내: 한 건 990원 + 이메일 + 동의 2개 (묶음·한 달은 준비 중이라 숨김)
+  const inApp = () => /Instagram|FBAN|FBAV|KAKAOTALK|NAVER|Line\//i.test(navigator.userAgent || '');
+  // 1) 결제 안내 (1/2): 한 건 990원 + 이메일 + 동의 2개 (설명은 '전문 보기'로 접힘). 결제 버튼은 시트 아래 고정
   function payAsk(id) {
     const it = byId(id); if (!it) return;
-    sheet(`<h3>${esc(it.title)}</h3>
+    const d = draft && draft.item === id ? draft : {};
+    sheet(`<div class="stephd"><span class="stp">1 / 2</span></div><h3>${esc(it.title)}</h3>
       <div class="one"><small>이 지시문 한 건</small><b>${won(C.prices.single)}</b><em>한 번만 결제 · 자동 결제 없음</em></div>
       <div class="payf"><label class="lb" for="pEmail">이메일</label>
-      <input id="pEmail" type="email" inputmode="email" autocomplete="email" placeholder="예: name@naver.com" aria-describedby="pEmailHint" oninput="this.classList.remove('bad');KOK.hideErr('eEmail')">
+      <input id="pEmail" type="email" inputmode="email" autocomplete="email" placeholder="예: name@naver.com" aria-describedby="pEmailHint" value="${esc(d.email || '')}" data-clr="eEmail">
       <p class="hint" id="pEmailHint">주문 확인·다른 기기 불러오기·환불 문의 때 써요. 메일은 보내지 않아요.</p>${errBox('eEmail')}
-      <label class="agree"><input id="pAg1" type="checkbox" onchange="this.checked&&KOK.hideErr('eAg1')"><span><b>[필수] 개인정보 수집·이용 동의</b><br>이메일·주문 기록을 주문 확인·다른 기기 불러오기·환불 처리에 써요. 5년 보관 후 지워요(전자상거래법). 동의하지 않으면 결제할 수 없어요.</span></label>${errBox('eAg1')}
-      <label class="agree"><input id="pAg2" type="checkbox" onchange="this.checked&&KOK.hideErr('eAg2')"><span><b>[필수] 환불 기준 확인</b><br>${REFUND_TXT}</span></label>${errBox('eAg2')}
-      ${REFUND_SHEET}</div>
+      <div class="agree"><label><input id="pAg1" type="checkbox" data-clr="eAg1"${d.ag1 ? ' checked' : ''}><span><b>[필수] 개인정보 수집·이용 동의</b></span></label><button type="button" class="agm" data-a="tgl" data-v="ag1d" aria-expanded="false">전문 보기</button></div>
+      <div class="agd" id="ag1d" hidden><p>· 받는 것: 이메일, 주문 기록(주문번호·상품·금액·결제 상태·연 시각)</p><p>· 쓰는 곳: 주문 확인, 다른 기기 불러오기, 환불 처리</p><p>· 보관: 결제 기록은 5년(전자상거래법) 보관 후 지워요. 결제가 안 된 주문의 이메일은 30일 뒤 지워요.</p><p>· 동의하지 않을 수 있지만, 그러면 결제할 수 없어요.</p></div>${errBox('eAg1')}
+      <div class="agree"><label><input id="pAg2" type="checkbox" data-clr="eAg2"${d.ag2 ? ' checked' : ''}><span><b>[필수] 환불 기준 확인</b><br>${REFUND_TXT}</span></label><button type="button" class="agm" data-a="tgl" data-v="ag2d" aria-expanded="false">전문 보기</button></div>
+      <div class="agd" id="ag2d" hidden><p>· ‘열기’는 결제 후 <b>지시문 열기</b>를 눌러 전체를 처음 본 때예요.</p><p>· 지시문이 열리지 않거나 소개와 다르면 연 뒤에도 바꿔 드리거나 환불해요.</p><p>· 환불은 주문번호와 이메일을 고객센터(${esc(KOK_BIZ.tel)}) 또는 인스타 DM으로 알려 주세요.</p></div>${errBox('eAg2')}</div>
+      ${inApp() ? '<p class="pnote">인스타·카톡 안에서 결제가 잘 안 되면 오른쪽 위 ⋯ 메뉴에서 <b>브라우저로 열기</b>를 눌러 주세요.</p>' : '<p class="pnote">인스타 안에서 결제가 잘 안 되면 브라우저로 열어 주세요.</p>'}
       ${PAY_TEST ? `<p class="pnote">${TEST_NOTE}</p>` : ''}
-      <button class="btn y" id="payBtn" onclick="KOK.pay('${id}')">${won(C.prices.single)} 결제하기</button>${errBox('ePay')}
-      <p class="pnote"><a role="button" onclick="KOK.lookup()">다른 기기에서 산 것 불러오기</a></p>`);
+      <div class="sfoot"><button class="btn y" id="payBtn" data-a="pay" data-id="${esc(id)}">결제수단 고르기 ›</button>${errBox('ePay')}</div>
+      ${lookupLink()}${bizLine()}`);
   }
-  // 2) 주문 만들기 → 토스 결제위젯(결제수단·약관) → 결제창
+  // 2) 주문 만들기 → 토스 결제위젯(2/2: 결제수단·약관) → 결제창
   async function payGo(id) {
     const em = document.getElementById('pEmail'), email = ((em || {}).value || '').trim().toLowerCase();
+    const a1 = !!(document.getElementById('pAg1') || {}).checked, a2 = !!(document.getElementById('pAg2') || {}).checked;
     hideErr('eEmail', 'eAg1', 'eAg2', 'ePay');
-    if (!EMAIL_OK(email)) { em && em.classList.add('bad'); return showErr('eEmail', '이메일을 정확히 적어 주세요 (예: name@naver.com)', 'pEmail'); }
-    if (!(document.getElementById('pAg1') || {}).checked) return showErr('eAg1', '개인정보 수집·이용에 동의해야 결제할 수 있어요');
-    if (!(document.getElementById('pAg2') || {}).checked) return showErr('eAg2', '환불 기준을 확인하고 체크해 주세요');
+    const errs = [];
+    if (!email) errs.push(['eEmail', '이메일을 적어 주세요', 'pEmail']);
+    else if (!EMAIL_OK(email)) errs.push(['eEmail', '이메일을 정확히 적어 주세요 (예: name@naver.com)', 'pEmail']);
+    if (!a1) errs.push(['eAg1', '개인정보 수집·이용에 동의해야 결제할 수 있어요']);
+    if (!a2) errs.push(['eAg2', '환불 기준을 확인하고 체크해 주세요']);
+    if (errs.length) return showErrs(errs);
+    draft = { item: id, email, ag1: a1, ag2: a2 };
     if (busy) return; busy = true;
-    const pb = document.getElementById('payBtn'); if (pb) { pb.disabled = true; pb.classList.add('ld'); pb.textContent = '결제창을 여는 중…'; }
+    const pb = document.getElementById('payBtn'); if (pb) { pb.disabled = true; pb.classList.add('ld'); pb.textContent = '결제수단을 여는 중…'; }
     try {
-      const o = await payFn({ action: 'order', product: 'single', item: id, email, agreePrivacy: true, agreeRefund: true, live: !PAY_TEST });
-      const p = pendAll(); p[o.orderId] = { orderId: o.orderId, token: o.token, email, item: id, at: Date.now() }; pendSet(p);
+      // '이메일 고치기'로 돌아왔다가 같은 이메일로 다시 오면 아직 결제를 시도하지 않은 주문을 그대로 씀
+      let o = lastOrder && lastOrder.item === id && lastOrder.email === email && !lastOrder.tried && Date.now() - lastOrder.at < 50 * 6e4 ? lastOrder.o : null;
+      if (!o) {
+        o = await payFn({ action: 'order', product: 'single', item: id, email, agreePrivacy: true, agreeRefund: true, live: !PAY_TEST });
+        lastOrder = { item: id, email, o, at: Date.now(), tried: false };
+        const p = pendAll(); p[o.orderId] = { orderId: o.orderId, token: o.token, email, item: id, at: Date.now() }; pendSet(p);
+      }
       await loadSdk();
       const w = window.TossPayments(C.tossClientKey).widgets({ customerKey: window.TossPayments.ANONYMOUS });
-      sheet(`<h3>결제수단을 골라 주세요</h3><p>${esc(o.orderName)} · <b>${won(o.amount)}</b></p><div id="pw-m" class="pw"></div><div id="pw-a" class="pw"></div>
-        <button class="btn y" id="pw-go" disabled>${won(o.amount)} 결제하기</button>${errBox('ePw')}${PAY_TEST ? `<p class="pnote">${TEST_NOTE}</p>` : ''}`);
+      sheet(`<div class="stephd"><button type="button" class="bk" data-a="payBack" data-id="${esc(id)}">${ic('back', 18)}이메일 고치기</button><span class="stp">2 / 2</span></div>
+        <h3>결제수단을 골라 주세요</h3><p>${esc(o.orderName)} · <b>${won(o.amount)}</b></p><div id="pw-m" class="pw"></div><div id="pw-a" class="pw"></div>
+        <p class="pnote">결제수단 옆 할인 안내(1,000원 이상 등)는 ${won(o.amount)} 결제에는 적용되지 않아요.</p>${PAY_TEST ? `<p class="pnote">${TEST_NOTE}</p>` : ''}
+        <div class="sfoot"><button class="btn y" id="pw-go" disabled>${won(o.amount)} 결제하기</button>${errBox('ePw')}</div>${bizLine()}`);
       await w.setAmount({ currency: 'KRW', value: o.amount });
       await Promise.all([w.renderPaymentMethods({ selector: '#pw-m', variantKey: 'DEFAULT' }), w.renderAgreement({ selector: '#pw-a', variantKey: 'AGREEMENT' })]);
       const b = document.getElementById('pw-go'); if (!b) return; b.disabled = false;
-      const base = location.origin + location.pathname; // 결제를 시작한 그 주소로 돌아옴 (구매 토큰이 주소별로 저장돼서)
+      const base = location.origin + location.pathname; // 결제를 시작한 그 주소로 돌아옴
       b.onclick = async () => {
-        if (b.dataset.busy) return; b.dataset.busy = '1'; hideErr('ePw');
-        try { await w.requestPayment({ orderId: o.orderId, orderName: o.orderName, customerEmail: email, successUrl: base + '?pay=ok', failUrl: base + '?pay=fail' }); }
+        if (b.dataset.busy) return; b.dataset.busy = '1'; hideErr('ePw'); lastOrder.tried = true;
+        // 다른 브라우저로 돌아와도 승인할 수 있게 일회용 복구값(rc, 60분)을 성공 주소에 붙임
+        try { await w.requestPayment({ orderId: o.orderId, orderName: o.orderName, customerEmail: email, successUrl: base + '?pay=ok&rc=' + encodeURIComponent(o.rc || ''), failUrl: base + '?pay=fail' }); }
         catch (e) { delete b.dataset.busy; showErr('ePw', e && (e.code === 'USER_CANCEL' || /취소/.test(e.message || '')) ? '결제를 취소했어요. 청구되지 않았어요' : (e && e.message) || '결제를 진행하지 못했어요'); }
       };
     } catch (e) {
       const m = e && e.message;
-      if (pb) { pb.disabled = false; pb.classList.remove('ld'); pb.textContent = won(C.prices.single) + ' 결제하기'; }
+      if (pb) { pb.disabled = false; pb.classList.remove('ld'); pb.textContent = '결제수단 고르기 ›'; }
       if (m === 'already') {
         lastEmail = email; const box = document.getElementById('ePay');
-        if (box) { box.hidden = false; box.className = 'err info'; box.innerHTML = `${ic('alert', 16, 2.4)}<span>이 이메일로 <b>이미 산 지시문이에요.</b> 결제 완료 화면의 주문번호로 불러오면 다시 결제하지 않아도 돼요. <a role="button" onclick="KOK.lookup(1)">불러오기</a></span>`; box.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+        if (box) { box.hidden = false; box.className = 'err info'; box.innerHTML = `${ic('alert', 16, 2.4)}<span>이 이메일로 <b>이미 산 지시문이에요.</b> 결제 완료 화면의 주문번호로 불러오면 다시 결제하지 않아도 돼요. <a role="button" data-a="lookup" data-v="1">불러오기</a></span>`; box.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
         return;
       }
-      showErr('ePay', m === 'item_not_ready' ? '이 지시문은 아직 준비 중이에요' : m === 'slow' ? '여러 번 눌렀어요. 1분 뒤 다시 해 주세요' : m === 'server_key' ? '결제 설정을 점검하고 있어요. 잠시 뒤 다시 해 주세요. 청구된 건 없어요' : m === 'email' ? '이메일을 확인해 주세요' : '결제창을 열지 못했어요. 잠시 뒤 다시 해 주세요');
+      showErr('ePay', m === 'item_not_ready' ? '이 지시문은 아직 준비 중이에요' : m === 'slow' ? '여러 번 눌렀어요. 1분 뒤 다시 해 주세요' : m === 'server_key' || m === 'sales_off' ? '결제 준비 중이에요. 잠시 뒤 다시 해 주세요. 청구된 건 없어요' : m === 'email' ? '이메일을 확인해 주세요' : '결제창을 열지 못했어요. 잠시 뒤 다시 해 주세요');
     } finally { busy = false; }
   }
-  // 결제 완료 화면 (바깥을 눌러도 안 닫힘 · 주문번호 복사)
+  // 결제 완료 화면 (바깥을 눌러도 안 닫힘 · 주문번호 복사). '지시문 열기'도 열면 환불 불가 확인을 거침
   function paidSheet(item, orderId, email, test) {
     sheet(`<span class="sk-ic ok">${ic('check', 28, 2.6)}</span><h3>결제가 끝났어요</h3><p>${test ? '시험 결제예요(실제 청구 없음).<br>' : ''}다른 기기에서 불러올 때 주문번호와 이메일이 필요해요.<br><b>이 화면을 캡처해 두세요.</b></p>
-      <div class="ordr"><p><small>주문번호</small><b>${esc(orderId)}</b><button class="cpy" aria-label="주문번호 복사" onclick="KOK.copyText('${esc(orderId)}', null, this, '주문번호를 복사했어요')">${ic('copy', 15)}<span>복사</span></button></p><p><small>이메일</small><b>${esc(email)}</b></p></div>
-      <p class="pnote">${REFUND_TXT}</p>
-      <button class="btn y" onclick="KOK.getBody('${item}', this)">지시문 열기</button><button class="btn wh" onclick="KOK.close(true)">나중에 열기</button>
-      <p class="pnote"><a role="button" onclick="KOK.lookup()">다른 기기에서 산 것 불러오기</a></p>`, { sticky: true });
+      <div class="ordr"><p><small>주문번호</small><b>${esc(orderId)}</b><button class="cpy" aria-label="주문번호 복사" data-a="copyOrder" data-v="${esc(orderId)}">${ic('copy', 15)}<span>복사</span></button></p><p><small>이메일</small><b>${esc(email)}</b></p></div>
+      <button class="btn y" data-a="openAsk" data-id="${esc(item)}">지시문 열기</button><button class="btn wh" data-a="closeF">나중에 열기</button>
+      <p class="pnote"><a href="#/legal/refund">환불 기준 보기</a></p>${lookupLink()}`, { sticky: true });
+  }
+  function waitSheet(orderId, va) {
+    sheet(`<span class="sk-ic">${ic('bell', 28, 2)}</span><h3>입금을 기다리고 있어요</h3><p>입금이 확인되면 지시문을 열 수 있어요.<br>이 기기에서 앱을 다시 열면 자동으로 확인해요.</p>
+      ${va && va.account ? `<div class="ordr"><p><small>계좌</small><b>${esc(va.bank || '')} ${esc(va.account)}</b></p>${va.due ? `<p><small>입금 기한</small><b>${esc(String(va.due).replace('T', ' ').slice(0, 16))}</b></p>` : ''}</div>` : ''}
+      <div class="ordr"><p><small>주문번호</small><b>${esc(orderId)}</b><button class="cpy" data-a="copyOrder" data-v="${esc(orderId)}">${ic('copy', 15)}<span>복사</span></button></p></div>
+      <button class="btn" data-a="closeF">확인</button>`, { sticky: true });
   }
   const savePaid = (pend, r) => { S.buys[pend.item] = { orderId: pend.orderId, token: pend.token, email: pend.email, test: !!r.order.test, opened: !!r.order.opened_at, at: Date.now() }; save(); pendDel(pend.orderId); };
-  // 3) 결제 후 돌아옴: 서버가 토스 승인 API로 승인 + 재조회 확인 → 이 기기에 구매 저장
+  // 3) 결제 후 돌아옴: 서버가 토스 승인 + 재조회 확인 → 이 기기에 구매 저장
   async function payReturn(again) {
-    let paymentKey, orderId, amount;
-    if (again) ({ paymentKey, orderId, amount } = again);
+    let paymentKey, orderId, amount, rc;
+    if (again) ({ paymentKey, orderId, amount, rc } = again);
     else {
       const q = new URLSearchParams(location.search), st = q.get('pay'); if (!st) return;
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { }
       if (st === 'fail') { const oid = q.get('orderId'); if (oid) pendDel(oid); toast(q.get('code') === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요. 청구되지 않았어요' : '결제가 끝나지 않았어요. 청구되지 않았어요'); return; }
-      paymentKey = q.get('paymentKey'); orderId = q.get('orderId'); amount = q.get('amount');
+      paymentKey = q.get('paymentKey'); orderId = q.get('orderId'); amount = q.get('amount'); rc = q.get('rc') || '';
     }
     if (!paymentKey || !orderId) return;
     const pend = pendAll()[orderId];
-    if (!pend) { sheet(`<h3>결제가 끝나지 않았어요</h3><p>청구되지 않았어요.<br>결제를 시작한 기기·브라우저에서 다시 해 주세요.<br>이미 결제 완료 화면을 봤다면 ‘다른 기기에서 산 것 불러오기’에 주문번호와 이메일을 넣어 주세요.</p><button class="btn" onclick="KOK.close()">확인</button>${C.payOn ? '<p class="pnote"><a role="button" onclick="KOK.lookup()">다른 기기에서 산 것 불러오기</a></p>' : ''}`); return; }
-    try { sessionStorage.setItem(RETRY, JSON.stringify({ paymentKey, orderId, amount })); } catch (e) { }
-    { const all = pendAll(); if (all[orderId]) { all[orderId].paymentKey = paymentKey; pendSet(all); } } // 승인 응답을 놓쳐도 다음에 이 키로 다시 확인
+    // 결제를 시작한 브라우저가 아니면(토큰 없음) 일회용 복구값(rc)으로 승인
+    if (!pend && !rc) { sheet(`<h3>결제가 끝나지 않았어요</h3><p>청구되지 않았어요.<br>결제를 시작한 기기·브라우저에서 다시 해 주세요.<br>이미 결제 완료 화면을 봤다면 ‘다른 기기에서 산 것 불러오기’에 주문번호와 이메일을 넣어 주세요.</p><button class="btn" data-a="closeF">확인</button>${C.payOn ? lookupLink() : ''}`); return; }
+    try { sessionStorage.setItem(RETRY, JSON.stringify({ paymentKey, orderId, amount, rc })); } catch (e) { }
+    if (pend) { const all = pendAll(); all[orderId].paymentKey = paymentKey; pendSet(all); } // 승인 응답을 놓쳐도 다음에 이 키로 다시 확인
     sheet('<h3>결제를 확인하고 있어요</h3><p>잠시만 기다려 주세요. 창을 닫지 마세요.</p>', { sticky: true });
     try {
-      const r = await payFn({ action: 'confirm', paymentKey, orderId, amount: Number(amount), token: pend.token });
-      savePaid(pend, r);
+      const r = await payFn(pend ? { action: 'confirm', paymentKey, orderId, amount: Number(amount), token: pend.token } : { action: 'confirm', paymentKey, orderId, amount: Number(amount), rc });
+      const p2 = pend || { orderId, token: r.token, email: r.email, item: r.item, at: Date.now() };
       try { sessionStorage.removeItem(RETRY); } catch (e) { }
-      const show = () => paidSheet(pend.item, orderId, pend.email, r.order.test);
-      if (location.hash !== '#/item/' + pend.item) { location.hash = '#/item/' + pend.item; setTimeout(show, 80); } else { render(false); show(); }
+      if (r.waiting) { if (!pend && r.token) { const all = pendAll(); all[orderId] = { ...p2, waiting: true }; pendSet(all); } else if (pend) { const all = pendAll(); all[orderId].waiting = true; pendSet(all); } waitSheet(orderId, r.va); return; }
+      if (!p2.token || !p2.item) throw new Error('order');
+      savePaid(p2, r);
+      const show = () => paidSheet(p2.item, orderId, p2.email, r.order.test);
+      if (location.hash !== '#/item/' + p2.item) { location.hash = '#/item/' + p2.item; setTimeout(show, 80); } else { render(false); show(); }
     } catch (e) {
       const m = e && e.message;
-      if (m === 'toss' || m === 'canceled' || m === 'state') { try { sessionStorage.removeItem(RETRY); } catch (x) { } pendDel(orderId); }
-      sheet(m === 'toss' ? `<h3>결제가 끝나지 않았어요</h3><p>${esc((e.info && e.info.message) || '결제사에서 승인하지 않았어요.')}<br>청구되지 않았어요. 다른 결제수단으로 다시 해 주세요.</p><button class="btn" onclick="KOK.close()">확인</button>`
-        : m === 'canceled' || m === 'state' ? `<h3>이 주문은 다시 승인할 수 없어요</h3><p>환불됐거나 이미 처리된 주문이에요.<br>궁금하면 주문번호 ${esc(orderId)}로 문의해 주세요.</p><button class="btn" onclick="KOK.close()">확인</button>`
-        : `<h3>결제를 확인하지 못했어요</h3><p>인터넷이 불안정했을 수 있어요. 한 번 더 확인해 주세요.<br>같은 결제가 두 번 청구되지는 않아요. 주문번호 ${esc(orderId)}</p><button class="btn" onclick="KOK.payRetry()">다시 확인하기</button><a class="btn wh" href="${C.insta}" target="_blank" rel="noopener">인스타 DM으로 문의</a>`);
+      if (['toss', 'canceled', 'state', 'already', 'order'].includes(m)) { try { sessionStorage.removeItem(RETRY); } catch (x) { } pendDel(orderId); }
+      sheet(m === 'toss' ? `<h3>결제가 끝나지 않았어요</h3><p>${esc((e.info && e.info.message) || '결제사에서 승인하지 않았어요.')}<br>청구되지 않았어요. 다른 결제수단으로 다시 해 주세요.</p><button class="btn" data-a="closeF">확인</button>`
+        : m === 'already' ? `<h3>이미 산 지시문이에요</h3><p>같은 이메일로 산 지시문이라 이번 결제는 승인하지 않았어요.<br><b>청구되지 않아요.</b> 산 것은 주문번호로 불러올 수 있어요.</p><button class="btn" data-a="closeF">확인</button>${lookupLink()}`
+        : m === 'canceled' || m === 'state' ? `<h3>이 주문은 다시 승인할 수 없어요</h3><p>환불됐거나 이미 처리된 주문이에요.<br>궁금하면 주문번호 ${esc(orderId)}로 문의해 주세요.</p><button class="btn" data-a="closeF">확인</button>`
+        : m === 'order' ? `<h3>결제가 끝나지 않았어요</h3><p>청구되지 않았어요. 결제를 시작한 기기·브라우저에서 다시 해 주세요.</p><button class="btn" data-a="closeF">확인</button>`
+        : `<h3>결제를 확인하지 못했어요</h3><p>인터넷이 불안정했을 수 있어요. 한 번 더 확인해 주세요.<br>같은 결제가 두 번 청구되지는 않아요. 주문번호 ${esc(orderId)}</p><button class="btn" data-a="payRetry">다시 확인하기</button><a class="btn wh" href="${C.insta}" target="_blank" rel="noopener">인스타 DM으로 문의</a>`);
     }
   }
   function payRetry() { let p = null; try { p = JSON.parse(sessionStorage.getItem(RETRY) || 'null'); } catch (e) { } KOK.close(true); if (p) payReturn(p); else syncPending(true); }
-  // 앱을 열 때: 남은 결제 대기 주문을 서버에 다시 확인 (승인 응답을 놓친 결제 살리기). 24시간 지나도 안 된 건 지움
+  // 앱을 열 때: 남은 결제 대기 주문을 서버에 다시 확인 (승인 응답을 놓친 결제·입금 대기 살리기). 오래된 건 지움
   async function syncPending(loud) {
     const p = pendAll(), ids = Object.keys(p).slice(0, 5); if (!ids.length || !C.payUrl) { loud && toast('확인할 결제가 없어요'); return; }
     let got = null;
@@ -378,6 +412,7 @@
       try {
         const r = await payFn({ action: 'sync', orderId: id, token: x.token, paymentKey: x.paymentKey || undefined });
         if (r.ok && r.order) { savePaid(x, r); got = got || { x, r }; }
+        else if (r.status === 'waiting') { if (Date.now() - (x.at || 0) > 10 * 864e5) pendDel(id); }
         else if (['canceled', 'not_found', 'paid'].includes(r.status) || Date.now() - (x.at || 0) > 864e5) pendDel(id);
       } catch (e) { }
     }
@@ -389,7 +424,7 @@
     const b = S.buys[id]; if (!b) return;
     if (b.opened) return getBody(id);
     sheet(`<span class="sk-ic">${ic('lock', 26, 2.2)}</span><h3>지시문을 열까요?</h3><p>열면 전체가 보이고, <b>이때부터 환불되지 않아요.</b><br>열기 전에는 결제 후 7일 안 전액 환불돼요.</p>
-      <button class="btn y" onclick="KOK.getBody('${id}', this)">지시문 열기</button><button class="btn wh" onclick="KOK.close()">나중에 열기</button>`);
+      <button class="btn y" data-a="getBody" data-id="${esc(id)}">지시문 열기</button><button class="btn wh" data-a="closeF">나중에 열기</button>`);
   }
   async function getBody(id, btn) {
     const b = S.buys[id]; if (!b) { location.hash = '#/item/' + id; return; }
@@ -401,26 +436,31 @@
       KOK.close(true);
       if (location.hash === '#/open/' + id) render(false); else location.hash = '#/open/' + id;
     } catch (e) {
+      const m = e && e.message;
       if (btn) { btn.disabled = false; btn.classList.remove('ld'); btn.textContent = '지시문 열기'; }
-      toast(e && e.message === 'test_locked' ? '시험 결제로는 실제 지시문이 열리지 않아요' : e && e.message === 'not_paid' ? '구매 내역을 찾지 못했어요' : '지시문을 불러오지 못했어요. 잠시 뒤 다시 해 주세요');
+      if (m === 'canceled') { delete S.buys[id]; delete S.paid[id]; save(); KOK.close(true); render(false); }
+      toast(m === 'test_locked' ? '시험 결제로는 실제 지시문이 열리지 않아요' : m === 'canceled' ? '환불된 주문이라 열 수 없어요' : m === 'not_paid' ? '구매 내역을 찾지 못했어요' : m === 'retry' ? '결제 상태를 확인하지 못했어요. 잠시 뒤 다시 해 주세요' : '지시문을 불러오지 못했어요. 잠시 뒤 다시 해 주세요');
       if (location.hash === '#/open/' + id) location.hash = '#/item/' + id;
     }
   }
   // 5) 다른 기기에서 불러오기: 주문번호 + 이메일 (실패는 늘 같은 문구, 서버에서 횟수 제한)
-  let lastEmail = '';
   function lookupSheet(useLast) {
     const email = useLast === 1 ? lastEmail : '';
     sheet(`<h3>산 지시문 불러오기</h3><p>결제 완료 화면의 주문번호와<br>결제할 때 넣은 이메일을 적어 주세요.</p>
-      <div class="payf"><label class="lb" for="lkId">주문번호</label><input id="lkId" placeholder="예: kokmx3f9k2ab12cd34ef" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <div class="payf"><label class="lb" for="lkId">주문번호</label><input id="lkId" placeholder="예: kokmx3f9k2ab12cd34ef" autocapitalize="off" autocomplete="off" spellcheck="false" data-clr="eLk">
       <p class="hint">kok로 시작하는 번호예요. 결제 완료 화면 캡처에 있어요.</p>
-      <label class="lb" for="lkEmail">이메일</label><input id="lkEmail" type="email" inputmode="email" autocomplete="email" placeholder="예: name@naver.com" value="${esc(email || '')}"></div>
-      <button class="btn y" id="lkBtn" onclick="KOK.lookupGo()">불러오기</button>${errBox('eLk')}
+      <label class="lb" for="lkEmail">이메일</label><input id="lkEmail" type="email" inputmode="email" autocomplete="email" placeholder="예: name@naver.com" value="${esc(email || '')}" data-clr="eLk"></div>
+      <div class="sfoot"><button class="btn y" id="lkBtn" data-a="lookupGo">불러오기</button>${errBox('eLk')}</div>
       <p class="pnote">주문번호를 잃어버렸다면 고객센터(${esc(KOK_BIZ.tel)}) 또는 인스타 DM으로 결제한 이메일을 알려 주세요.</p>`);
   }
   async function lookupGo() {
-    const orderId = ((document.getElementById('lkId') || {}).value || '').trim().toLowerCase(), email = ((document.getElementById('lkEmail') || {}).value || '').trim().toLowerCase();
-    hideErr('eLk');
+    const idEl = document.getElementById('lkId'), emEl = document.getElementById('lkEmail');
+    const orderId = ((idEl || {}).value || '').trim().toLowerCase(), email = ((emEl || {}).value || '').trim().toLowerCase();
+    if (idEl) idEl.value = orderId; // 대문자 KOK… 로 적어도 소문자로
+    hideErr('eLk'); [idEl, emEl].forEach(x => x && x.classList.remove('bad'));
+    if (!orderId) return showErr('eLk', '주문번호를 적어 주세요', 'lkId');
     if (!/^kok[a-z0-9]{8,40}$/.test(orderId)) return showErr('eLk', '주문번호를 확인해 주세요 (kok로 시작해요)', 'lkId');
+    if (!email) return showErr('eLk', '이메일을 적어 주세요', 'lkEmail');
     if (!EMAIL_OK(email)) return showErr('eLk', '이메일을 정확히 적어 주세요', 'lkEmail');
     const b = document.getElementById('lkBtn'); if (b.disabled) return; b.disabled = true; b.classList.add('ld'); b.textContent = '불러오는 중…';
     try {
@@ -430,6 +470,7 @@
       KOK.close(true); toast('불러왔어요'); location.hash = '#/item/' + r.order.item_id;
     } catch (e) {
       b.disabled = false; b.classList.remove('ld'); b.textContent = '불러오기';
+      [idEl, emEl].forEach(x => x && x.classList.add('bad'));
       showErr('eLk', e && e.message === 'slow' ? '여러 번 시도했어요. 10분 뒤 다시 해 주세요' : '주문을 찾지 못했어요. 주문번호와 이메일을 확인해 주세요');
     }
   }
@@ -447,6 +488,33 @@
       if (ch) { save(); render(false); }
     } catch (e) { }
   }
+  // 화면의 버튼 동작: onclick 문자열에 값을 넣지 않고 data 속성으로 (값이 따옴표 등으로 깨지지 않게)
+  const ACT = {
+    cat: el => KOK.cat(el.dataset.v),
+    buy: el => KOK.buy(el.dataset.id),
+    openAsk: el => openAsk(el.dataset.id),
+    getBody: el => getBody(el.dataset.id, el),
+    pick: el => KOK.set(el.dataset.id, el.dataset.k, el.dataset.v),
+    copy: el => KOK.copy(el.dataset.id, el.dataset.again === '1'),
+    fb: el => KOK.fb(el.dataset.id, el.dataset.v),
+    tip: el => KOK.copyText(el.dataset.v, null, el),
+    rsend: el => KOK.rsend(el.dataset.id, el),
+    pay: el => payGo(el.dataset.id),
+    payBack: el => payAsk(el.dataset.id),
+    copyOrder: el => KOK.copyText(el.dataset.v, null, el, '주문번호를 복사했어요'),
+    lookup: el => lookupSheet(el.dataset.v === '1' ? 1 : 0),
+    lookupGo: () => lookupGo(),
+    payRetry: () => payRetry(),
+    closeF: () => KOK.close(true),
+    tgl: el => { const d = document.getElementById(el.dataset.v); if (!d) return; d.hidden = !d.hidden; el.setAttribute('aria-expanded', String(!d.hidden)); el.textContent = d.hidden ? '전문 보기' : '접기'; },
+  };
+  document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (el && ACT[el.dataset.a] && !el.disabled) ACT[el.dataset.a](el); });
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (el.dataset && el.dataset.fk) KOK.set(el.dataset.id, el.dataset.fk, el.value, true);
+    if (el.dataset && el.dataset.clr) { el.classList.remove('bad'); hideErr(el.dataset.clr); }
+  });
+  document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.clr && el.checked) hideErr(el.dataset.clr); });
 
   function fallback(t, ok) { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast('길게 눌러 직접 복사해 주세요'); } a.remove(); }
   function toast(t) {
