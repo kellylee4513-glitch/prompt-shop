@@ -12,7 +12,8 @@
 //   SUPABASE_URL·SUPABASE_SERVICE_ROLE_KEY (자동 제공)
 // 주문 상태: ready(주문만) → paid / failed(승인 실패) / waiting(입금 대기) / canceled(환불) / expired(24시간 지난 ready)
 //   ★ canceled는 어떤 경로로도 다시 paid가 되지 않음. paid로 바꾸는 update는 항상 status가 ready·failed·expired·waiting인 줄에만.
-//   결제 안 된 주문(ready·failed·expired)은 30일 뒤 이메일을 지움(개인정보처리방침과 같음)
+//   결제 안 된 주문(ready·failed·expired, 7일 지난 waiting은 expired로)은 30일 뒤 이메일을 지움(개인정보처리방침과 같음)
+//   실제(live) 모드에서는 prompts_paid의 test_ok=true(시험 샘플) 줄을 팔지도 주지도 않음
 // 표 권한: orders·prompts_paid·pay_hits는 anon·authenticated 권한 없음(REVOKE). 이 함수(service_role)만 읽고 씀.
 // 이 파일은 Supabase에 올라가 있는 'kok-pay' 함수의 원본이에요. 고치면 다시 배포해야 반영돼요.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -57,6 +58,7 @@ const eqTok = (a: string, b: string) => { if (!a || !b || a.length !== b.length)
 const HASH_SECRET = (Deno.env.get('KOK_HASH_SECRET') || '').trim();
 if (!HASH_SECRET) console.warn('KOK_HASH_SECRET 비어 있음: 호출 제한 기록에 고정값을 씀. Secrets에 넣어 주세요');
 let hmacKey: CryptoKey | null = null;
+let lastTidy = 0; // 정리는 함수 인스턴스마다 10분에 한 번만 (가볍게)
 const hmac = async (s: string) => {
   if (!hmacKey) hmacKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(HASH_SECRET || 'kok-pay-fallback'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = new Uint8Array(await crypto.subtle.sign('HMAC', hmacKey, new TextEncoder().encode(s)));
@@ -115,6 +117,21 @@ Deno.serve(async (req) => {
     if (a.error || b.error) { console.log('limit_err', a.error?.message || b.error?.message); return false; } // 기록이 안 되면 막지는 않음
     return a.data === false || b.data === false;
   };
+  // 정리: 24시간 지난 ready → expired, 7일 지난 입금 대기(waiting) → expired, 결제 안 된 주문 30일 지나면 이메일 지움
+  //   (expired도 늦게 토스에서 DONE이 확인되면 웹훅·sync가 paid로 바꿈)
+  const tidy = async () => {
+    const now = Date.now(); if (now - lastTidy < 10 * 6e4) return; lastTidy = now;
+    try {
+      await db.from('orders').update({ status: 'expired', recover_code: null, recover_exp: null }).eq('status', 'ready').lt('created_at', new Date(now - 864e5).toISOString());
+      await db.from('orders').update({ status: 'expired', recover_code: null, recover_exp: null }).eq('status', 'waiting').lt('created_at', new Date(now - 7 * 864e5).toISOString());
+      await db.from('orders').update({ email: '', recover_code: null }).in('status', ['ready', 'failed', 'expired']).neq('email', '').lt('created_at', new Date(now - 30 * 864e5).toISOString());
+    } catch (e) { console.log('tidy_err', String(e)); }
+  };
+  // 판매 가능한 지시문: 본문이 있고, 실제(live) 모드에서는 시험 샘플(test_ok=true) 줄 제외
+  const sellableIds = async () => {
+    const { data } = await db.from('prompts_paid').select('item_id,test_ok');
+    return (data || []).filter((r: any) => isTest || !r.test_ok).map((r: any) => r.item_id);
+  };
   // 같은 이메일로 같은 지시문을 이미 샀는지
   const alreadyPaid = async (email: string, item: string, exceptId?: string) => {
     let q = db.from('orders').select('id').eq('email', email).eq('item_id', item).eq('status', 'paid').eq('test', isTest);
@@ -144,7 +161,7 @@ Deno.serve(async (req) => {
   }
 
   // 상태: 시험/실제와 판매 스위치만 (비밀키 설정 여부는 함수 로그로 확인)
-  if (act === 'status') return json({ live: !isTest, salesOn: isTest ? true : salesOn, products: Object.fromEntries(Object.entries(PRODUCTS).map(([k, v]) => [k, { amount: v.amount, ready: v.ready }])) });
+  if (act === 'status') { await tidy(); return json({ live: !isTest, salesOn: isTest ? true : salesOn, sellable: await sellableIds(), products: Object.fromEntries(Object.entries(PRODUCTS).map(([k, v]) => [k, { amount: v.amount, ready: v.ready }])) }); }
 
   // 주문번호 + 비밀 토큰이 맞아야 함
   const findOrder = async (orderId: string, tok: string) => {
@@ -167,18 +184,17 @@ Deno.serve(async (req) => {
     let orderName = p.name;
     if (body.product === 'single') {
       if (!ITEM_RE.test(item)) return json({ error: 'item' }, 400);
-      const { data: row } = await db.from('prompts_paid').select('item_id,title').eq('item_id', item).maybeSingle();
+      const { data: row } = await db.from('prompts_paid').select('item_id,title,test_ok').eq('item_id', item).maybeSingle();
       if (!row) return json({ error: 'item_not_ready' }, 400); // 본문이 아직 없는 지시문은 팔지 않음
+      if (!isTest && row.test_ok) { console.error('live_sample_blocked', item); return json({ error: 'item_not_ready' }, 400); } // 실제 모드에서 시험 샘플 줄은 팔지 않음
       if (row.title) orderName = (BRAND + ' · ' + row.title).slice(0, 100);
     }
     if (!EMAIL_RE.test(email)) return json({ error: 'email' }, 400);
     if (body.agreePrivacy !== true || body.agreeRefund !== true) return json({ error: 'agree' }, 400);
     // 같은 이메일로 이미 산 지시문이면 두 번 결제하지 않게 (주문번호는 알려 주지 않음 — 손님이 가진 주문번호로 불러오기)
     if (body.product === 'single' && await alreadyPaid(email, item)) return json({ error: 'already' }, 409);
-    // 정리: 24시간 지난 ready → expired, 결제 안 된 주문 30일 지나면 이메일 지움
+    await tidy();
     const now = Date.now();
-    await db.from('orders').update({ status: 'expired', recover_code: null, recover_exp: null }).eq('status', 'ready').lt('created_at', new Date(now - 864e5).toISOString());
-    await db.from('orders').update({ email: '', recover_code: null }).in('status', ['ready', 'failed', 'expired']).neq('email', '').lt('created_at', new Date(now - 30 * 864e5).toISOString());
     const id = 'kok' + now.toString(36) + randHex(5);
     const tok = randTok(), rc = randRc();
     const { error } = await db.from('orders').insert({ id, product: body.product, item_id: item || null, order_name: orderName, amount: p.amount, email, buy_token: tok, test: isTest, agreed_at: new Date().toISOString(), recover_code: rc, recover_exp: new Date(now + 60 * 6e4).toISOString() });
@@ -218,6 +234,7 @@ Deno.serve(async (req) => {
     // 승인 응답과 상관없이 토스에 다시 물어봐 상태·금액·주문번호를 확인 (이미 승인된 결제·응답 유실 대비)
     const v = await toss('/' + encodeURIComponent(paymentKey));
     if (!v.ok && v.status !== 404) { console.log('confirm_verify_unreachable', o.id, v.status); return json({ error: 'retry' }, 502); } // 토스에 못 물어봄: 상태 그대로 두고 다시 확인하게
+    if (!v.ok && v.status === 404) { console.log('confirm_key_not_found', o.id, r?.status, c.code || ''); return json({ error: 'toss', code: c.code || 'NOT_FOUND_PAYMENT', message: c.message || null }, 400); } // 토스에 없는 결제 키: 주문 상태는 그대로
     if (v.ok && v.t.orderId !== o.id) { console.log('confirm_key_mismatch', o.id); return json({ error: 'toss', code: 'MISMATCH', message: null }, 400); } // 다른 주문의 결제 키: 저장하지 않음
     if (v.ok && same(v.t, o) && v.t.status === 'WAITING_FOR_DEPOSIT') {
       await markWaiting(o, v.t);
@@ -226,8 +243,8 @@ Deno.serve(async (req) => {
     }
     if (!v.ok || !matches(v.t, o)) {
       console.log('confirm_fail', o.id, r?.status, c.code || '', v.t?.status || v.status);
-      // 결제 키는 토스 조회 결과의 주문번호가 이 주문과 같을 때만 저장
-      await db.from('orders').update(v.ok ? { status: 'failed', payment_key: paymentKey } : { status: 'failed' }).eq('id', o.id).eq('status', 'ready');
+      // 결제 키는 토스 조회 결과의 주문번호가 이 주문과 같을 때만 저장 (여기까지 왔으면 v.ok·같은 주문)
+      await db.from('orders').update({ status: 'failed', payment_key: paymentKey }).eq('id', o.id).eq('status', 'ready');
       return json({ error: 'toss', code: c.code || null, message: c.message || null }, 400);
     }
     const done = await markPaid(o, v.t);
@@ -262,6 +279,7 @@ Deno.serve(async (req) => {
     if (o.test !== isTest) return json({ error: 'mode' }, 403); // 운영(실제 키)으로 바뀌면 시험 주문은 열리지 않음
     const { data: p } = await db.from('prompts_paid').select('item_id,body,tips,ver,test_ok').eq('item_id', o.item_id).maybeSingle();
     if (!p) return json({ error: 'item_not_ready' }, 404);
+    if (!isTest && p.test_ok) { console.error('live_sample_blocked', o.item_id); return json({ error: 'item_not_ready' }, 404); } // 실제 모드에서 시험 샘플은 주지 않음
     if (o.test && !p.test_ok) return json({ error: 'test_locked' }, 403); // 시험 결제로는 실제 본문을 못 엶 (샘플만)
     if (!o.opened_at) {
       // 처음 열기 전: 웹훅을 놓쳤어도 환불된 결제는 열리지 않게 토스에 다시 확인
@@ -288,6 +306,7 @@ Deno.serve(async (req) => {
   // 이 기기에 저장된 구매들 상태 다시 확인 (환불된 주문은 닫기) — .in() 한 번으로 조회
   if (act === 'check') {
     if (await limited('check')) return json({ error: 'slow' }, 429);
+    await tidy();
     const list = (Array.isArray(body.orders) ? body.orders.slice(0, 50) : []).map((x: any) => ({ id: String(x?.orderId || ''), tok: String(x?.token || '') })).filter((x: any) => ORDER_RE.test(x.id));
     const out: Record<string, string> = {}, opened: Record<string, boolean> = {};
     if (list.length) {

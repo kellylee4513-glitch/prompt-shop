@@ -22,6 +22,9 @@
   const badge = id => isOpen(id) ? '열림' : '구매함';
   const REFUND_TXT = '결제 후 7일 안, 지시문을 열기 전이면 전액 환불. 연 뒤에는 환불되지 않아요.';  // 동의 칸·열기 확인 두 곳에만 씀
   const PAY_READY = !!C.payOn && !!String(C.legalDate || '').trim();  // payOn=true여도 시행일(legalDate)이 비면 결제 준비 중
+  let SELLABLE = null;  // 서버 status의 판매 가능한 지시문 목록 (본문 없는 것·실제 모드의 시험 샘플은 빠짐). 받기 전엔 null
+  const sellable = id => !SELLABLE || SELLABLE.includes(id);
+  let afterNav = null;  // 화면 이동(hashchange)이 그려진 뒤 한 번 할 일 (결제 완료 시트)
   Object.keys(S.paid).forEach(id => { const it = byId(id); if (it && S.buys[id]) Object.assign(it, { body: S.paid[id].body, tips: S.paid[id].tips || it.tips }); });
 
   // ---- 마스코트 콕콕이 (js/kok.js, v14-A 평면 2톤) ----
@@ -114,7 +117,7 @@
       <p class="fine">AI·요금제에 따라 결과가 다를 수 있어요${it.free ? '' : ` · <a href="#/legal/refund">환불 기준 보기</a>`}</p></div>
       <div class="bar">${open ? (it.free || isOpen(id) ? `<div class="pz">${it.free ? `<b>무료</b><small>유료는 한 건 ${won(C.prices.single)}</small>` : `<b class="k">열림</b><small>보관함에 있어요</small>`}</div><a class="btn" href="#/open/${id}">빈칸 채우고 쓰기</a>`
         : `<div class="pz"><b class="k">구매함</b><small>열기 전이면 환불 가능</small></div><button class="btn y" data-a="openAsk" data-id="${esc(id)}">지시문 열기</button>`)
-        : `<div class="pz"><b class="k">${won(C.prices.single)}</b>${(C.ready || {}).bundle5 ? `<small>5개 묶음이면 한 건 ${won(C.prices.bundle5 / 5)}</small>` : '<small>한 건 결제</small>'}</div>${C.payOn && !PAY_READY ? '<button class="btn off" disabled>결제 준비 중</button>' : `<button class="btn y" data-a="buy" data-id="${esc(id)}">${C.payOn ? won(C.prices.single) + ' 결제' : '지시문 열기'}</button>`}`}</div>`;
+        : `<div class="pz"><b class="k">${won(C.prices.single)}</b>${(C.ready || {}).bundle5 ? `<small>5개 묶음이면 한 건 ${won(C.prices.bundle5 / 5)}</small>` : '<small>한 건 결제</small>'}</div>${C.payOn && !PAY_READY ? '<button class="btn off" disabled>결제 준비 중</button>' : C.payOn && !sellable(id) ? '<button class="btn off" disabled>준비 중</button>' : `<button class="btn y" data-a="buy" data-id="${esc(id)}">${C.payOn ? won(C.prices.single) + ' 결제' : '지시문 열기'}</button>`}`}</div>`;
     },
     open(id) {
       const it = byId(id); if (!it || !owned(id)) return V.item(id);
@@ -234,7 +237,7 @@
     },
     fb(id, k) { S.feedback[id] = k; save(); if (k === 'bad') location.hash = '#/stuck/' + id; else { toast('알려 주셔서 고마워요'); const y = scrollY; render(false); scrollTo(0, y); } },
     buy(id) {
-      if (C.payOn) return PAY_READY ? payAsk(id) : toast('결제 준비 중이에요');
+      if (C.payOn) return PAY_READY && sellable(id) ? payAsk(id) : toast(PAY_READY ? '이 지시문은 준비 중이에요' : '결제 준비 중이에요');
       sheet(`<span class="sk-ic">${ic('bell', 28, 2)}</span><h3>유료 지시문은 곧 열려요</h3><p>지금은 무료 지시문 2개를 먼저 열어 두었어요.<br>열리면 인스타로 가장 먼저 알려 드릴게요.</p>
       <div class="one"><small>열리면 한 건</small><b>${won(C.prices.single)}</b><em>한 번만 결제 · 자동 결제 없음</em></div>
       <p class="pnote">가격은 열 때 다시 알려 드려요. 지금 결제되는 건 없어요.</p>
@@ -391,7 +394,7 @@
       if (!p2.token || !p2.item) throw new Error('order');
       savePaid(p2, r);
       const show = () => paidSheet(p2.item, orderId, p2.email, r.order.test);
-      if (location.hash !== '#/item/' + p2.item) { location.hash = '#/item/' + p2.item; setTimeout(show, 80); } else { render(false); show(); }
+      if (location.hash !== '#/item/' + p2.item) { afterNav = show; location.hash = '#/item/' + p2.item; } else { render(false); show(); }  // 이동 화면이 그려진 뒤 한 번만 띄움
     } catch (e) {
       const m = e && e.message;
       if (['toss', 'canceled', 'state', 'already', 'order'].includes(m)) { try { sessionStorage.removeItem(RETRY); } catch (x) { } pendDel(orderId); }
@@ -555,8 +558,10 @@
       el.textContent = '0' + rest; requestAnimationFrame(step);
     });
   }
-  window.addEventListener('hashchange', () => { const s = document.querySelector('.sheet-bg'); s && s.remove(); document.body.classList.remove('lock'); document.querySelectorAll('.toast').forEach(x => { if (!/^#\/done\//.test(location.hash)) x.remove(); }); render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { const s = document.querySelector('.sheet-bg'); s && s.remove(); document.body.classList.remove('lock'); document.querySelectorAll('.toast').forEach(x => { if (!/^#\/done\//.test(location.hash)) x.remove(); }); render(); window.scrollTo(0, 0); if (afterNav) { const f = afterNav; afterNav = null; f(); } });
   render();
+  // 결제를 열었으면 판매 가능한 지시문 목록을 받아 '준비 중' 표시
+  if (C.payOn && C.payUrl) payFn({ action: 'status' }).then(r => { if (Array.isArray(r.sellable)) { SELLABLE = r.sellable; if (!document.querySelector('.sheet-bg')) render(false); } }).catch(() => { });
   if (C.payUrl) Promise.resolve(payReturn()).catch(() => { }).finally(() => { if (!/[?&]pay=/.test(location.search)) syncPending().finally(recheck); });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
 })();
